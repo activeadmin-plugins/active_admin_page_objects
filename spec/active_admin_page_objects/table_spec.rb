@@ -33,6 +33,17 @@ RSpec.describe ActiveAdminPageObjects::Table do
       expect(table.exact_mismatches).to eq(missing: ["notes"], unexpected: [], labels: {})
     end
 
+    it "reads the footer cells by column" do
+      expect(table).to have_no_footer
+      index.load(query: { with_totals: 1 })
+      expect(table).to have_rows(count: 3)
+      expect(table.footer).to have_cell(:name, exact_text: "Total")
+      expect(table.footer).to have_cell("Balance", exact_text: "30.0")
+      expect(table.footer).to have_cell(:email, exact_text: "")
+      expect(table.footer).to have_no_cell(:balance, exact_text: "10.0")
+      expect(table.footer.cell(:balance).text).to eq("30.0")
+    end
+
     it "has an optional column when the page shows it" do
       index.load(query: { with_notes: 1 })
       expect(table).to have_exact_columns

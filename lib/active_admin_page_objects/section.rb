@@ -49,10 +49,14 @@ module ActiveAdminPageObjects
     end
 
     # Types +text+ into a date input. jQuery UI opens the datepicker when the
-    # input gets focus, over the controls below; Escape closes it.
+    # input gets focus, over the controls below. Escape closes it, but its
+    # fade-out keeps it over them for a moment, so wait until it is hidden.
     def type_date(input, text)
       input.set(text)
-      input.send_keys(:escape) if class_names(input).include?("hasDatepicker")
+      return unless class_names(input).include?("hasDatepicker")
+
+      input.send_keys(:escape)
+      input.session.document.assert_no_selector(:active_admin, :datepicker)
     end
 
     # Retries the block until it is truthy or the wait time runs out.

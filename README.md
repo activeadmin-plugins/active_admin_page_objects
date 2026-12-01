@@ -178,7 +178,10 @@ expect(table).to have_row(customer.id) # by record id
 expect(table).to have_no_row(deleted.id)
 table.row_with(:server, "10.0.0.1:7080") # by a cell's whole text; a Regexp matches part of it
 expect(table).to have_row_with(:status, "Failed")
+expect(table.footer).to have_cell(:balance, exact_text: "30.0") # the <tfoot> row
 ```
+
+`table.footer` is the `<tfoot>` row, such as the totals row that activeadmin_table_footer renders. It reads cells by column key, as a body row does, and `have_footer` and `have_no_footer` check that it is there.
 
 `row_with`, `have_row_with` and `have_no_row_with` find rows that have no record id, such as a `table_for` of plain values. `row`, `have_row` and `have_no_row` take the record id: an Integer or a non-empty String. Anything else, such as the record itself or `nil`, raises `ArgumentError`.
 
@@ -303,7 +306,7 @@ expect(filters.filter(:active)).to have_value(true)
 expect(filters.filter(:created_at)).to have_range("2026-01-01", "2026-01-31")
 ```
 
-`DateRangeFilter` types the dates into the two inputs. It does not use the jQuery UI datepicker. `set` takes Date objects or ISO strings; `nil` or `""` clears that end.
+`DateRangeFilter` types the dates into the two inputs. It does not use the jQuery UI datepicker, and closes it before it returns, so the picker never covers the **Filter** button. `set` takes Date objects or ISO strings; `nil` or `""` clears that end.
 
 Declare one filter directly when a page uses it often:
 
@@ -885,15 +888,15 @@ The field class is a subclass of `ActiveAdminPageObjects::Form::Field` and the f
 
 ### Select widgets
 
-`ActiveAdminPageObjects::SelectControl` drives a visible native `<select>` for `SelectFilter` and `Form::Field`. For a widget on some selects, declare your own class: see [Hidden selects](#hidden-selects). A gem that renders a JavaScript select widget for every select prepends a module into `SelectControl` instead. It overrides the private methods `choose_option(scope, label)`, `option_offered?(scope, label)`, `control_disabled?(scope)` and `chosen_item?(scope, label)`, and `native_select_visibility` for the methods that still read the hidden `<select>`:
+`ActiveAdminPageObjects::SelectControl` drives a visible native `<select>` for `SelectFilter` and `Form::Field`. For a widget on some selects, declare your own class: see [Hidden selects](#hidden-selects). A gem that renders a JavaScript select widget for every select prepends a module into `SelectControl` instead. It overrides the private methods `choose_option(scope, label, search: nil)`, `option_offered?(scope, label)`, `control_disabled?(scope)` and `chosen_item?(scope, label)`, and `native_select_visibility` for the methods that still read the hidden `<select>`:
 
 ```ruby
 module MyWidget
   module SelectControl
     private
 
-    def choose_option(scope, label)
-      # open the widget and click the option
+    def choose_option(scope, label, search: nil)
+      # open the widget, type search || label, and click the option
     end
 
     def native_select_visibility
@@ -903,6 +906,8 @@ module MyWidget
 end
 ActiveAdminPageObjects::SelectControl.prepend(MyWidget::SelectControl)
 ```
+
+`select_option` and `fill` take `search:`, the text a widget types when it differs from the option label: `filters.filter(:city).select_option("Kyiv (Kyiv Oblast)", search: "Kyiv")`. They pass it to `choose_option` only when a spec gives it, and the native `<select>` ignores it.
 
 ## Themes and plugins
 

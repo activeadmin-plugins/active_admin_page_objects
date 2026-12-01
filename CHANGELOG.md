@@ -4,12 +4,19 @@
 
 ### Added
 
+- `SelectFilter#select_option` and `Form::SelectField#fill` take `search:`, the text a select widget types when it differs from the option label. It reaches `SelectControl#choose_option` only when given, so a widget module that defines `choose_option(scope, label)` keeps working; the native `<select>` ignores it.
+- `Table#footer`, `has_footer?` and `has_no_footer?`: the `<tfoot>` row, such as the totals row of activeadmin_table_footer. `table.footer.cell(:balance)` and `have_cell` read its cells by column key, as on a body row.
+
 - `StringFilter` and `NumericFilter` drive a filter whose key holds its predicate, such as `filter :uuid_eq`: ActiveAdmin renders a bare input without a predicate select.
 - `Form::Field#required?`, `#input` (the field's first control) and `#force_fill(text)`, which sets a text control's value with JavaScript past its `maxlength`.
 - `Table#row_with(key, text)`, `#has_row_with?` and `#has_no_row_with?` find a row by a cell's text, for tables without record ids.
 - `MainMenu#href(*labels)`, and `has_item?` and `has_no_item?` take `href:`: a path, a full URL or a Regexp.
 - `have_semantic_errors` and `have_no_semantic_errors` take a Regexp, which matches part of a message.
 - `ActiveAdminPageObjects.register_field_class(wrapper_class, field_class)` and `.register_filter_class(wrapper_class, filter_class)`: a theme or plugin maps the formtastic class of its own input to its section class, and `form.field` and `filters.filter` return that class without a declaration. A registered class wins over the gem's class.
+
+### Fixed
+
+- `DateRangeFilter#set` and `Form::DatePickerField#fill` wait until the jQuery UI datepicker is hidden. Its fade-out used to leave it over the **Filter** button, so the next click could hit the picker.
 
 ## 1.0.0 (2026-11-24)
 

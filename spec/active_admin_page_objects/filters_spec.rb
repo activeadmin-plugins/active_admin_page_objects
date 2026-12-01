@@ -351,9 +351,9 @@ RSpec.describe ActiveAdminPageObjects::Filters do
       expect(filters.filter(:status)).to have_no_item("active")
     end
 
-    it "filters by an association" do
+    it "filters by an association, and the native select ignores search:" do
       index.load
-      filters.filter(:category).select_option("Retail")
+      filters.filter(:category).select_option("Retail", search: "Ret")
       filters.submit
       expect(names).to eq(["Alpha"])
     end
@@ -501,6 +501,12 @@ RSpec.describe ActiveAdminPageObjects::Filters do
       range.set("2026-02-01", "")
       expect(range).to have_range("2026-02-01", "")
       expect { range.set("yesterday") }.to raise_error(Date::Error)
+    end
+
+    it "closes the datepicker before it returns" do
+      index.load
+      filters.filter(:created_at).set("2026-02-01", "2026-04-01")
+      expect(page).to have_no_css("#ui-datepicker-div", visible: true, wait: 0)
     end
 
     it "leaves an open end" do

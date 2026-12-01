@@ -8,6 +8,7 @@ require "action_controller/railtie"
 require "action_view/railtie"
 require "sprockets/railtie"
 require "activeadmin"
+require "activeadmin_table_footer"
 
 module Dummy
   class Application < Rails::Application

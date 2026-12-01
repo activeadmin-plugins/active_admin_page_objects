@@ -51,6 +51,7 @@ module ActiveAdminPageObjects
       table_row_by_id: 'tbody > tr[id$="_%s"]',
       table_cell: "td.col-%s",
       table_row_checkbox: "input.collection_selection",
+      table_footer: "tfoot > tr",
       blank_slate: ".blank_slate_container",
 
       attributes_table: ".attributes_table",
@@ -77,6 +78,8 @@ module ActiveAdminPageObjects
       filter_value: "input",
       filter_range_from: 'input[name*="_gteq"]',
       filter_range_to: 'input[name*="_lteq"]',
+      # jQuery UI renders one datepicker for the page, at the end of <body>.
+      datepicker: "#ui-datepicker-div",
       filters_footer: "form.filter_form .buttons",
       filters_submit: "input[type=submit]",
       filters_clear: "a.clear_filters_btn",

@@ -5,9 +5,10 @@ module ActiveAdminPageObjects
     # A select field. `fill` picks an option by its text. A subclass for a JS
     # select widget overrides `native_select_visibility`.
     class SelectField < Field
-      # Picks the option labelled +label+.
-      def fill(label)
-        choose_option(root_element, label.to_s)
+      # Picks the option labelled +label+. +search+ is the text a select
+      # widget types to find it; the native <select> ignores it.
+      def fill(label, search: nil)
+        choose_option(root_element, label.to_s, **{ search: search }.compact)
       end
 
       # The option texts, without the blank option.

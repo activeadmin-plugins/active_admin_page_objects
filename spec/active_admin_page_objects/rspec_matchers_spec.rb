@@ -133,8 +133,8 @@ RSpec.describe ActiveAdminPageObjects::RSpec::Matchers do
     it "is the predicate matcher for any object" do
       expect(index).to have_page_title(text: "Customers")
       expect(index.table.row(customer.id)).not_to have_status_tag(:status, "Active")
-      expect { expect(page).to have_footer }
-        .to raise_error(RSpec::Expectations::ExpectationNotMetError, /to respond to `has_footer\?`/)
+      expect { expect(page).to have_side_panel }
+        .to raise_error(RSpec::Expectations::ExpectationNotMetError, /to respond to `has_side_panel\?`/)
     end
 
     it "uses a matcher of the same name that Capybara or SitePrism defines" do
