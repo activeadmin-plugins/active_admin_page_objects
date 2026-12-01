@@ -15,7 +15,8 @@ module ActiveAdminPageObjects
     # ("Delete Selected"), or with the batch-action name (`:destroy`). Accepts
     # the browser confirmation when the action has one.
     def apply(label)
-      find(:active_admin, :batch_actions_button).click
+      # The button toggles the menu, so leave an open menu open.
+      find(:active_admin, :batch_actions_button).click unless find_action_item(label)&.visible?
       item = action_item(label)
       if item[:"data-confirm"].to_s.empty?
         item.click

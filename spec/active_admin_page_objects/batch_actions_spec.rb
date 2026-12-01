@@ -22,6 +22,15 @@ RSpec.describe ActiveAdminPageObjects::BatchActions do
     expect(index.flashes).to have_flash(:notice, "Flagged 2 customers")
   end
 
+  # The button toggles the menu: a second click would close it.
+  it "applies an action when the menu is already open" do
+    batch_actions.select_all
+    find(:active_admin, :batch_actions_button).click
+    expect(batch_actions).to have_selector(:active_admin, :batch_action_item, text: "Flag Selected")
+    batch_actions.apply("Flag Selected")
+    expect(index.flashes).to have_flash(:notice, "Flagged 3 customers")
+  end
+
   it "applies an action after accepting its confirmation" do
     batch_actions.select_all
     batch_actions.apply(:archive)

@@ -23,6 +23,13 @@ RSpec.describe ActiveAdminPageObjects::Text do
     expect(ActiveAdminPageObjects.case_insensitive_text(count: 1)).to eq(count: 1)
   end
 
+  it "keeps both a String text and a String exact_text" do
+    both = ActiveAdminPageObjects.case_insensitive_text(text: "Ac", exact_text: "Acme")[:text]
+    expect([both.match?("ACME"), both.match?("Acorn")]).to eq([true, false])
+    conflicting = ActiveAdminPageObjects.case_insensitive_text(text: "xyz", exact_text: "Acme")[:text]
+    expect(conflicting.match?("Acme")).to be(false)
+  end
+
   it "squishes whitespace and keeps the case" do
     expect(ActiveAdminPageObjects.squish("  External\n  ID ")).to eq("External ID")
   end

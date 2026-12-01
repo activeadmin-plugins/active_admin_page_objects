@@ -27,26 +27,38 @@ module ActiveAdminPageObjects
     end
 
     # Capybara options with a String `text:` or `exact_text:` turned into a
-    # case-insensitive Regexp in `text:`. Chrome reports CSS-transformed text,
-    # so a tag uppercased by the theme still matches "verified".
+    # case-insensitive Regexp in `text:`; when both are set, the Regexp keeps
+    # both. Chrome reports CSS-transformed text, so a tag uppercased by the
+    # theme still matches "verified".
     # @return [Hash]
     def case_insensitive_text(options)
       text = options[:text]
       exact = options[:exact_text]
-      if exact.is_a?(String) && text.nil?
-        options.except(:exact_text).merge(text: text_pattern(exact, exact: true))
-      elsif text.is_a?(String)
-        options.except(:exact_text).merge(text: text_pattern(text, exact: exact == true))
-      else
-        options
-      end
+      return options if text.is_a?(Regexp) || !(text.is_a?(String) || exact.is_a?(String))
+
+      pattern = if exact.is_a?(String)
+                  text_pattern(exact, exact: true, containing: text)
+                else
+                  text_pattern(text, exact: exact == true)
+                end
+      options.except(:exact_text).merge(text: pattern)
     end
 
-    # A Regexp matching +text+ with any whitespace between its words, ignoring case.
+    # A Regexp matching +text+ with any whitespace between its words, ignoring
+    # case. With +containing+, the match must also contain that text.
     # @return [Regexp]
-    def text_pattern(text, exact: false)
-      words = text.to_s.split.map { |word| Regexp.escape(word) }.join("\\s+")
-      Regexp.new(exact ? "\\A\\s*#{words}\\s*\\z" : words, Regexp::IGNORECASE)
+    def text_pattern(text, exact: false, containing: nil)
+      words = word_pattern(text)
+      words = "\\A\\s*#{words}\\s*\\z" if exact
+      return Regexp.new(words, Regexp::IGNORECASE) unless containing
+
+      Regexp.new("(?=.*?#{word_pattern(containing)})#{words}", Regexp::IGNORECASE | Regexp::MULTILINE)
+    end
+
+    # The words of +text+, escaped and joined by `\\s+`.
+    # @return [String]
+    def word_pattern(text)
+      text.to_s.split.map { |word| Regexp.escape(word) }.join("\\s+")
     end
 
     # A date as the date inputs take it: "2026-01-31" for a Date or a Time,

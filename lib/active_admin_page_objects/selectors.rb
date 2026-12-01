@@ -40,6 +40,7 @@ module ActiveAdminPageObjects
       # The cells of the actions column at a 1-based column position.
       table_actions_cell: "tbody > tr > td:nth-child(%s) .data-table-resource-actions",
       table_row_actions_cell: "td:has(.data-table-resource-actions)",
+      table_row_selection_cell: "td:has(input.batch-actions-resource-selection)",
       table_sortable_header: 'thead th[data-column="%s"][data-sortable]',
       table_sorted_header: 'thead th[data-column="%s"][data-sort-direction]',
       table_sorted_header_in: 'thead th[data-column="%s"][data-sort-direction="%s"]',

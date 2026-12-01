@@ -135,10 +135,14 @@ RSpec.describe ActiveAdminPageObjects::Table do
       expect(row).to have_cell(:category, text: "retail")
       expect(row).to have_cell(:category, text: "RET", exact_text: false)
       expect(row).to have_no_cell(:category, exact_text: "RET")
+      expect(row).to have_cell(:category, text: "ret", exact_text: "Retail")
+      expect(row.has_cell?(:category, text: "xyz", exact_text: "Retail", wait: 0)).to be(false)
       expect(row.has_no_cell?(:category, exact_text: "retail", wait: 0)).to be(false)
       expect(row.cell(:email)).to have_text(customer.email)
       expect(row.cell(:actions)).to have_link("Delete")
       expect(row).to have_cell(:actions, text: "edit")
+      expect(row.cell(:selectable)).to have_css("input[type=checkbox]")
+      expect(row).to have_cell(:selectable)
     end
 
     it "keeps rows in table order" do

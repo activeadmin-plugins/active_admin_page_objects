@@ -29,6 +29,17 @@ module ActiveAdminPageObjects
     ACTIONS_COLUMN = "actions"
     private_constant :SELECTION_COLUMN, :ACTIONS_COLUMN
 
+    # The CSS of the body cells of column +column+, a #slug. The selection
+    # and actions cells are found by their content.
+    # @api private
+    def self.cell_css(column)
+      case column
+      when SELECTION_COLUMN then ActiveAdminPageObjects.selector(:table_row_selection_cell)
+      when ACTIONS_COLUMN then ActiveAdminPageObjects.selector(:table_row_actions_cell)
+      else ActiveAdminPageObjects.selector(:table_cell, column)
+      end
+    end
+
     # One `<tr>` of the table body.
     class Row < Section
       include Declarations::Lookup
@@ -71,8 +82,7 @@ module ActiveAdminPageObjects
 
       def cell_selector(key)
         declaration_for(key)
-        column = slug(key)
-        column == ACTIONS_COLUMN ? sel(:table_row_actions_cell) : sel(:table_cell, column)
+        Table.cell_css(slug(key))
       end
     end
 

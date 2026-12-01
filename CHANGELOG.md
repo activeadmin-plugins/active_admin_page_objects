@@ -4,7 +4,9 @@
 
 ### Added
 
-- `Table::Row#cell(:actions)`, `has_cell?(:actions)` and `Table#row_with(:actions, ...)` find the actions cell. ActiveAdmin 4 writes no `data-column` on it, so these lookups used to fail.
+- `Table::Row#cell`, `has_cell?` and `Table#row_with` find the cells of the `actions` and `selectable` columns. ActiveAdmin 4 writes no `data-column` on them, so these lookups used to fail.
+- `BatchActions#apply` leaves an open menu open; clicking the toggle again closed it.
+- A String `text:` together with a String `exact_text:` checks both, also in the case-insensitive cell and row matchers.
 - `Flashes#flash_types`, a private method that a theme overrides to add the flash types it renders.
 - `Comments` section for resource comments: `count`, `bodies`, `authors`, `has_comment?`, `add` and `delete`. The `form` selector leaves the comment form out.
 - has_many support: `Form.has_many`, `Form#has_many` and the `HasMany` section with fieldsets, `add`, `remove` and `marked_for_destroy?`. `have_exact_fields` counts a has_many block as one declared element, so a form with an undeclared has_many block reports it as unexpected.
