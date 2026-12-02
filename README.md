@@ -507,7 +507,10 @@ show.tabs.switch("Orders")
 show.tabs.current # => "Orders", or nil before jQuery UI sets the tabs up
 expect(show.tabs.body).to have_text("Order list")
 expect(show.tabs).to have_tab("Orders")
+expect(show.tabs.body("Orders")).to have_text("Order list") # by label
 ```
+
+`switch` and `current` need a JavaScript driver, because jQuery UI switches the tabs. Under `rack_test`, every tab body shows: read one with `body(label)`. A JavaScript driver shows only the open tab's body, so `switch` to a tab before you read it there.
 
 A String is the whole label, ignoring case. `switch`, `have_tab` and `have_no_tab` also take a Regexp, case-sensitive unless it has `/i`, for a label with a changing part: `show.tabs.switch(/\AOrders \(\d+\)\z/)`.
 

@@ -8,6 +8,7 @@
 - `Scopes#href(label)` and `#hrefs`.
 - `MainMenu#has_submenu?(*labels)` and `#has_no_submenu?`: whether an item is a parent. A parent links to "#", so `href:` cannot tell it apart.
 - `HasMany#fieldset(label:)`, `#has_fieldset?(label:)` and `#has_no_fieldset?(label:)` find a fieldset by the label of one of its fields, ignoring case and the required "*". This fits a has_many that labels each record's input with the record's name.
+- `Tabs#body(label)` reads a tab's body by label, which also works under `rack_test`, where `current` is nil.
 - `ModalDialog#has_field?` and `#has_no_field?` take the filters of Capybara's `:field` selector, such as `with:`, `type:`, `disabled:` and `placeholder:`.
 
 ### Fixed
