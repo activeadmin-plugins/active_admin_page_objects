@@ -14,11 +14,27 @@ RSpec.describe ActiveAdminPageObjects::Text do
     expect(ActiveAdminPageObjects.same_text?("Created", "Created at")).to be(false)
   end
 
+  it "turns a String text option into a case-insensitive Regexp" do
+    expect(ActiveAdminPageObjects.case_insensitive_text(exact_text: "a.b  c", visible: :all))
+      .to eq(text: /\A\s*a\.b\s+c\s*\z/i, visible: :all)
+    expect(ActiveAdminPageObjects.case_insensitive_text(text: "No", exact_text: true)).to eq(text: /\A\s*No\s*\z/i)
+    expect(ActiveAdminPageObjects.case_insensitive_text(text: "No")).to eq(text: /No/i)
+    expect(ActiveAdminPageObjects.case_insensitive_text(text: /No/)).to eq(text: /No/)
+    expect(ActiveAdminPageObjects.case_insensitive_text(count: 1)).to eq(count: 1)
+  end
+
+  it "keeps both a String text and a String exact_text" do
+    both = ActiveAdminPageObjects.case_insensitive_text(text: "Ac", exact_text: "Acme")[:text]
+    expect([both.match?("ACME"), both.match?("Acorn")]).to eq([true, false])
+    conflicting = ActiveAdminPageObjects.case_insensitive_text(text: "xyz", exact_text: "Acme")[:text]
+    expect(conflicting.match?("Acme")).to be(false)
+  end
+
   it "squishes whitespace and keeps the case" do
     expect(ActiveAdminPageObjects.squish("  External\n  ID ")).to eq("External ID")
   end
 
-  it "slugs keys the way ActiveAdmin writes the col- and row- classes" do
+  it "slugs keys the way ActiveAdmin writes data-column" do
     expect(ActiveAdminPageObjects.slug("EXTERNAL ID")).to eq("external_id")
     expect(ActiveAdminPageObjects.slug(:external_id)).to eq("external_id")
     expect(ActiveAdminPageObjects.slug("Signed up")).to eq("signed_up")
@@ -43,22 +59,22 @@ end
 RSpec.describe ActiveAdminPageObjects do
   describe ".check_version!" do
     it "passes for a satisfied requirement" do
-      expect { described_class.check_version!(">= 1.0.0.a", "< 2.0.0.a", plugin: "demo") }.not_to raise_error
+      expect { described_class.check_version!(">= 2.0.0.a", "< 3.0.0.a", plugin: "demo") }.not_to raise_error
     end
 
-    it "keeps the 2.x prereleases out with an upper bound of 2.0.0.a" do
-      stub_const("ActiveAdminPageObjects::VERSION", "2.0.0.alpha")
-      expect { described_class.check_version!(">= 1.0.0.a", "< 2.0.0.a", plugin: "demo") }
+    it "keeps the 3.x prereleases out with an upper bound of 3.0.0.a" do
+      stub_const("ActiveAdminPageObjects::VERSION", "3.0.0.alpha")
+      expect { described_class.check_version!(">= 2.0.0.a", "< 3.0.0.a", plugin: "demo") }
         .to raise_error(ActiveAdminPageObjects::IncompatibleVersion)
     end
 
     it "raises for an unsatisfied requirement" do
-      expect { described_class.check_version!(">= 2.0", plugin: "demo") }
-        .to raise_error(ActiveAdminPageObjects::IncompatibleVersion, /demo page objects need active_admin_page_objects >= 2.0/)
+      expect { described_class.check_version!(">= 3.0", plugin: "demo") }
+        .to raise_error(ActiveAdminPageObjects::IncompatibleVersion, /demo page objects need active_admin_page_objects >= 3.0/)
     end
   end
 
   it "has a version" do
-    expect(ActiveAdminPageObjects::VERSION).to eq("1.0.0")
+    expect(ActiveAdminPageObjects::VERSION).to eq("2.0.0.beta1")
   end
 end

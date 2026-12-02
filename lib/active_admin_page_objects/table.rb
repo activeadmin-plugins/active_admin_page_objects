@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 module ActiveAdminPageObjects
-  # An index table. Declare the columns and their header labels on the section:
+  # An index table (`table_for`). Declare the columns and their header labels
+  # on the section:
   #
   #   section :table, ActiveAdminPageObjects::Table do
   #     column :id, "Id"
@@ -22,14 +23,26 @@ module ActiveAdminPageObjects
       end
     end
 
-    SORT_DIRECTIONS = %i[asc desc].freeze
+    # ActiveAdmin 4 writes no `data-column` on the selection and actions
+    # columns: their headers have no title. These are their keys.
+    SELECTION_COLUMN = "selectable"
+    ACTIONS_COLUMN = "actions"
+    private_constant :SELECTION_COLUMN, :ACTIONS_COLUMN
 
-    # One `<tr>` of the table body. `status_tag(:status)`,
-    # `status_tags(:status)` and `has_status_tag?` read the cell of a column:
-    # see StatusTag::Matchers.
+    # The CSS of the body cells of column +column+, a #slug. The selection
+    # and actions cells are found by their content.
+    # @api private
+    def self.cell_css(column)
+      case column
+      when SELECTION_COLUMN then ActiveAdminPageObjects.selector(:table_row_selection_cell)
+      when ACTIONS_COLUMN then ActiveAdminPageObjects.selector(:table_row_actions_cell)
+      else ActiveAdminPageObjects.selector(:table_cell, column)
+      end
+    end
+
+    # One `<tr>` of the table body.
     class Row < Section
       include Declarations::Lookup
-      include StatusTag::Matchers
 
       # The record id from the row's `id="<resource>_<id>"`.
       # @return [String]
@@ -44,14 +57,15 @@ module ActiveAdminPageObjects
         find(:css, cell_selector(key), **visibility_of(key, visible))
       end
 
-      # True when column +key+ has a cell matching the Capybara options.
+      # True when column +key+ has a cell matching the Capybara options. A
+      # String `text:` or `exact_text:` ignores case.
       def has_cell?(key, **options)
-        has_css?(cell_selector(key), **visibility_of(key), **options)
+        has_css?(cell_selector(key), **visibility_of(key), **case_insensitive_text(options))
       end
 
       # Waits until column +key+ has no cell matching the Capybara options.
       def has_no_cell?(key, **options)
-        has_no_css?(cell_selector(key), **visibility_of(key), **options)
+        has_no_css?(cell_selector(key), **visibility_of(key), **case_insensitive_text(options))
       end
 
       # Ticks the row's batch-action checkbox.
@@ -68,7 +82,7 @@ module ActiveAdminPageObjects
 
       def cell_selector(key)
         declaration_for(key)
-        sel(:table_cell, slug(key))
+        Table.cell_css(slug(key))
       end
     end
 
@@ -84,26 +98,26 @@ module ActiveAdminPageObjects
     # True when the body has the row of the record with +record_id+.
     # @raise [ArgumentError] when +record_id+ is not an Integer or a non-empty String
     def has_row?(record_id, **options)
-      has_css?(row_selector(record_id), **options)
+      has_css?(row_selector(record_id), **case_insensitive_text(options))
     end
 
     # Waits until the body has no row of the record with +record_id+.
     # @raise [ArgumentError] when +record_id+ is not an Integer or a non-empty String
     def has_no_row?(record_id, **options)
-      has_no_css?(row_selector(record_id), **options)
+      has_no_css?(row_selector(record_id), **case_insensitive_text(options))
     end
 
-    # The non-empty header texts, as the driver reports them.
+    # The non-empty header texts, as the driver reports them (Chrome reports
+    # CSS-uppercased text).
     # @return [Array<String>]
     def header_names
       all(:active_admin, :table_header).map { |th| th.text.strip }.reject(&:empty?)
     end
 
-    # The keys of the titled columns, from each header's `col-<key>` class.
-    # The selection and actions columns have no title and are left out.
+    # The `data-column` keys of the headers.
     # @return [Array<String>]
     def column_keys
-      all(:active_admin, :table_header).filter_map { |th| class_key(th, "col-") unless th.text.strip.empty? }
+      all(:active_admin, :table_header).filter_map { |th| th[:"data-column"] }
     end
 
     # True when the headers equal +names+, in order, ignoring case.
@@ -133,39 +147,6 @@ module ActiveAdminPageObjects
       has_no_css?(sel(:table_row), **given(count: count), **options)
     end
 
-    # Clicks the header link of column +key+. With +direction+ (`:asc` or
-    # `:desc`) it clicks until the column is sorted that way: the first click
-    # on an unsorted column sorts descending.
-    # @raise [Capybara::ElementNotFound] when the column is not sortable
-    def sort_by(key, direction = nil)
-      declaration_for(key)
-      return click_sort_link(key) if direction.nil?
-
-      direction = checked_direction(direction)
-      2.times do
-        current = sort_direction(key)
-        break if current == direction
-
-        click_sort_link(key)
-        # The click reloads the page; wait for the header to show the new order.
-        eventually { sort_direction(key) != current } ||
-          raise(Capybara::ExpectationNotMet, "column #{key.inspect} kept its sort order after a click")
-      end
-    end
-
-    # The sorted column and its direction, e.g. `["name", :desc]`, or nil
-    # when no column is sorted.
-    # @return [Array(String, Symbol), nil]
-    def sorted_by
-      th = first(:active_admin, :table_sorted_header, minimum: 0, wait: false)
-      th && [class_key(th, "col-"), direction_of(th)]
-    end
-
-    # True when column +key+ has a sort link.
-    def has_sortable_column?(key)
-      has_css?(sel(:table_sortable_header, slug(key)), **visibility_of(key))
-    end
-
     private
 
     # A record or nil in the selector would match no row, so `has_no_row?` would pass.
@@ -183,34 +164,147 @@ module ActiveAdminPageObjects
       eventually(**options) { texts_match?(header_names, names) == expected }
     end
 
-    def sortable_header(key)
-      find(:css, sel(:table_sortable_header, slug(key)))
-    end
-
-    def click_sort_link(key)
-      sortable_header(key).find(:active_admin, :table_sort_link).click
-    end
-
-    def sort_direction(key)
-      direction_of(sortable_header(key))
-    end
-
-    def checked_direction(direction)
-      return direction.to_sym if SORT_DIRECTIONS.include?(direction.to_sym)
-
-      raise ArgumentError, "direction must be one of #{SORT_DIRECTIONS.inspect}, got #{direction.inspect}"
-    end
-
-    def direction_of(header)
-      SORT_DIRECTIONS.find { |direction| class_names(header).include?("sorted-#{direction}") }
-    end
-
     def declared_label_text(key, _declaration, **visibility)
-      label_text(sel(:table_column_header, key), **visibility)
+      label_text(sel(:table_column_header, key), **visibility) || untitled_header_label(key, **visibility)
     end
 
     def page_element_keys(**visibility)
-      all(:active_admin, :table_header, wait: false, **visibility).filter_map { |header| class_key(header, "col-") }
+      keyed_headers(**visibility).map(&:first)
     end
+
+    # Each header with its key: its `data-column`, or the key of the selection
+    # or actions column. Any other untitled column has no key and is left out.
+    def keyed_headers(**visibility)
+      all(:active_admin, :table_header, wait: false, **visibility).filter_map do |header|
+        key = header[:"data-column"].to_s
+        key = untitled_column_key(header) if key.empty?
+        [key, header] if key
+      end
+    end
+
+    # The selection header holds the toggle-all checkbox. The actions header
+    # is empty, so the column is known by the actions in its body cells. The
+    # checkbox and the actions tell the columns apart, so they are found
+    # hidden too.
+    def untitled_column_key(header)
+      return SELECTION_COLUMN if header.has_css?(sel(:batch_actions_toggle_all), visible: :all, wait: false)
+
+      ACTIONS_COLUMN if has_css?(sel(:table_actions_cell, column_position(header)), visible: :all, wait: false)
+    end
+
+    # The 1-based position of +header+ among every header, the hidden ones included.
+    def column_position(header)
+      header.all(:xpath, "preceding-sibling::*", visible: :all, wait: false).size + 1
+    end
+
+    def untitled_header_label(key, **visibility)
+      return unless [SELECTION_COLUMN, ACTIONS_COLUMN].include?(key)
+
+      header = keyed_headers(**visibility).assoc(key)&.last
+      header && squish(header.text(:all))
+    end
+
+    # Sorting by the header links. Included below the class body.
+    module Sorting
+      # True when the header of column +key+ is sortable.
+      def has_sortable_column?(key, **options)
+        has_css?(sortable_header_selector(key), **visibility_of(key), **options)
+      end
+
+      # Waits until the header of column +key+ is not sortable.
+      def has_no_sortable_column?(key, **options)
+        has_no_css?(sortable_header_selector(key), **visibility_of(key), **options)
+      end
+
+      # The direction the table is sorted by column +key+ in, or nil when it is
+      # not sorted by it. Does not wait.
+      # @return [Symbol, nil] :asc, :desc or nil
+      def sort_direction(key)
+        header = first(:css, sel(:table_column_header, slug(key)), minimum: 0, wait: false, **visibility_of(key))
+        direction = header && header[:"data-sort-direction"].to_s
+        direction.to_sym unless direction.nil? || direction.empty?
+      end
+
+      # True when the table is sorted by column +key+, in +direction+ (:asc or
+      # :desc) when given.
+      # @raise [ArgumentError] when +direction+ is neither :asc nor :desc
+      def has_sort?(key, direction = nil, **options)
+        has_css?(sorted_header_selector(key, direction), **visibility_of(key), **options)
+      end
+
+      # Waits until the table is not sorted by column +key+, in +direction+ when given.
+      # @raise [ArgumentError] when +direction+ is neither :asc nor :desc
+      def has_no_sort?(key, direction = nil, **options)
+        has_no_css?(sorted_header_selector(key, direction), **visibility_of(key), **options)
+      end
+      alias sorted_by? has_sort?
+      alias not_sorted_by? has_no_sort?
+
+      # Clicks the header link of column +key+ and waits for the page to show the
+      # new order. The link flips the direction, and an unsorted column sorts
+      # :desc first. With +direction+ it clicks until the column shows it, at
+      # most twice, and not at all when it already does.
+      # @raise [ArgumentError] when +direction+ is neither :asc nor :desc, or the column is not sortable
+      # @raise [Capybara::ExpectationNotMet] when the page does not show the direction in time
+      # @return [Symbol] the direction the column is sorted in
+      def sort_by(key, direction = nil)
+        wanted = sort_direction_name(direction)
+        (wanted ? 2 : 1).times do
+          header = sortable_header(key)
+          break if wanted && header[:"data-sort-direction"].to_s == wanted
+
+          click_sort_link(key, header)
+        end
+        shown = sort_direction(key)
+        raise Capybara::ExpectationNotMet, "#{key.inspect} is not sorted #{wanted}" if wanted && shown.to_s != wanted
+
+        shown
+      end
+
+      private
+
+      def sort_direction_name(direction)
+        return if direction.nil?
+        return direction.to_s if %w[asc desc].include?(direction.to_s)
+
+        raise ArgumentError, "sort direction must be :asc or :desc, got #{direction.inspect}"
+      end
+
+      def sortable_header_selector(key)
+        declaration_for(key)
+        sel(:table_sortable_header, slug(key))
+      end
+
+      def sorted_header_selector(key, direction)
+        declaration_for(key)
+        name = sort_direction_name(direction)
+        name ? sel(:table_sorted_header_in, slug(key), name) : sel(:table_sorted_header, slug(key))
+      end
+
+      # The header of column +key+, found with a wait.
+      def sortable_header(key)
+        header = find(:css, sel(:table_column_header, slug(key)), **visibility_of(key))
+        return header if has_css?(sortable_header_selector(key), wait: false, **visibility_of(key))
+
+        raise ArgumentError, "#{key.inspect} is not a sortable column"
+      end
+
+      def click_sort_link(key, header)
+        link = header.find(:css, sel(:table_sort_link))
+        direction = link_direction(link)
+        raise ArgumentError, "the header link of #{key.inspect} has no order param" unless direction
+
+        link.click
+        raise Capybara::ExpectationNotMet, "#{key.inspect} is not sorted #{direction}" unless has_sort?(key, direction)
+      end
+
+      # The link's `order` param ends in the direction the click sorts by.
+      def link_direction(link)
+        query = href_attribute(link).partition("?").last
+        URI.decode_www_form(query).to_h["order"].to_s[/_(asc|desc)\z/, 1]
+      end
+    end
+
+    include Sorting
   end
 end

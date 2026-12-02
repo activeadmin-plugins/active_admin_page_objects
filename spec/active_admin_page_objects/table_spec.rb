@@ -61,15 +61,17 @@ RSpec.describe ActiveAdminPageObjects::Table do
       expect { partial.has_declared_columns?(except: :email) }.to raise_error(ArgumentError, /:email is not declared/)
     end
 
-    it "matches the status tag of a cell" do
-      row = table.row(customers.first.id)
-      expect(row).to have_status_tag(:status, "Active")
-      expect(row).to have_status_tag(:status, "active", type: :active)
-      expect(row).to have_no_status_tag(:status, "Pending")
-      expect(row).to have_no_status_tag(:status, "Active", type: "pending")
-      expect(row).to have_no_status_tag(:name, "Active")
-      expect(row.has_status_tag?(:status, "Pending", wait: 0)).to be(false)
-      expect(row.has_no_status_tag?(:status, "Active", wait: 0)).to be(false)
+    it "keys the untitled selection and actions columns" do
+      untitled = declared_table do
+        column :selectable, "Select"
+        column :actions, "Actions"
+      end
+      expect(untitled.declared_label_mismatches).to eq("selectable" => "", "actions" => "")
+      expect(untitled.exact_mismatches[:missing]).to eq([])
+      expect(declared_table { column :actions, "" }).to have_declared_columns
+      index.load(query: { with_notes: 1 })
+      expect(declared_table { column :actions, "" }).to have_declared_columns
+      expect(table.exact_mismatches[:unexpected]).to eq([])
     end
 
     it "compares a declared label exactly" do
@@ -87,7 +89,6 @@ RSpec.describe ActiveAdminPageObjects::Table do
     it "takes any key without declarations" do
       lenient = described_class.new(index, table.root_element)
       expect(lenient.rows.first).to have_no_cell(:secret)
-      Capybara.using_wait_time(0) { expect(lenient.has_sortable_column?(:secret)).to be(false) }
       expect { lenient.has_declared_columns? }.to raise_error(ArgumentError, /declares no labels/)
       expect { lenient.has_exact_columns? }.to raise_error(ArgumentError, /declares no labels/)
       expect { lenient.declared_label_mismatches }.to raise_error(ArgumentError, /declares no labels/)
@@ -108,6 +109,7 @@ RSpec.describe ActiveAdminPageObjects::Table do
       expect(table).to have_no_row(customers.last.id + 1)
       expect(table).to have_row(customers.first.id, text: customers.first.name)
       expect(table).to have_no_row(customers.first.id, text: "No such customer")
+      expect(table).to have_row(customers.first.id, text: customers.first.name.upcase)
       expect(table.has_no_row?(customers.first.id, wait: 0)).to be(false)
       expect(table.has_row?(customers.last.id + 1, wait: 0)).to be(false)
     end
@@ -129,42 +131,22 @@ RSpec.describe ActiveAdminPageObjects::Table do
       expect(row).to have_cell(:name, exact_text: customer.name)
       expect(row).to have_cell("CATEGORY", exact_text: "Retail")
       expect(row).to have_no_cell(:name, exact_text: "Nobody")
+      expect(row).to have_cell(:category, exact_text: "RETAIL")
+      expect(row).to have_cell(:category, text: "retail")
+      expect(row).to have_cell(:category, text: "RET", exact_text: false)
+      expect(row).to have_no_cell(:category, exact_text: "RET")
+      expect(row).to have_cell(:category, text: "ret", exact_text: "Retail")
+      expect(row.has_cell?(:category, text: "xyz", exact_text: "Retail", wait: 0)).to be(false)
+      expect(row.has_no_cell?(:category, exact_text: "retail", wait: 0)).to be(false)
       expect(row.cell(:email)).to have_text(customer.email)
+      expect(row.cell(:actions)).to have_link("Delete")
+      expect(row).to have_cell(:actions, text: "edit")
+      expect(row.cell(:selectable)).to have_css("input[type=checkbox]")
+      expect(row).to have_cell(:selectable)
     end
 
     it "keeps rows in table order" do
       expect(table.rows.map(&:record_id)).to eq(customers.reverse.map { |c| c.id.to_s })
-    end
-
-    it "reads the sort order and the sortable columns" do
-      expect(table.sorted_by).to eq(["id", :desc])
-      expect(table).to have_sortable_column(:name)
-      expect(table).to have_sortable_column("Created")
-      Capybara.using_wait_time(0) { expect(table.has_sortable_column?(:category)).to be(false) }
-    end
-
-    it "sorts by clicking a header" do
-      table.sort_by(:name)
-      expect(page).to have_current_path(/order=name_desc/)
-      expect(index.table.sorted_by).to eq(["name", :desc])
-    end
-
-    it "sorts in a given direction" do
-      table.sort_by(:name, :asc)
-      expect(page).to have_current_path(/order=name_asc/)
-      expect(index.table.sorted_by).to eq(["name", :asc])
-      expect(index.table.rows.map(&:record_id)).to eq(customers.map { |c| c.id.to_s })
-
-      index.table.sort_by("Name", "desc")
-      expect(index.table.sorted_by).to eq(["name", :desc])
-      expect(index.table.rows.map(&:record_id)).to eq(customers.reverse.map { |c| c.id.to_s })
-
-      index.table.sort_by(:name, :desc)
-      expect(page).to have_current_path(/order=name_desc/)
-    end
-
-    it "rejects an unknown sort direction" do
-      expect { table.sort_by(:name, :up) }.to raise_error(ArgumentError, /direction/)
     end
 
     it "finds a row by a cell's text" do
@@ -176,6 +158,75 @@ RSpec.describe ActiveAdminPageObjects::Table do
       expect(table).to have_no_row_with(:name, "Nobody")
       expect(table.has_row_with?(:name, "Nobody", wait: 0)).to be(false)
       expect { table.row_with(:name, "Nobody", wait: 0) }.to raise_error(Capybara::ElementNotFound, /no row with :name/)
+    end
+
+    it "tells the sortable columns" do
+      expect(table).to have_sortable_column(:name)
+      expect(table).to have_sortable_column("External ID")
+      expect(table).to have_sortable_column(:status)
+      expect(table).to have_sortable_column(:created)
+      expect(table).to have_no_sortable_column(:category)
+      expect(table).to have_no_sortable_column(:actions)
+      expect(table.has_sortable_column?(:category, wait: 0)).to be(false)
+      expect(table.has_no_sortable_column?(:name, wait: 0)).to be(false)
+      expect { table.has_sortable_column?(:secret) }.to raise_error(ArgumentError, /:secret is not declared/)
+    end
+
+    it "shows the sort the page loads with" do
+      expect(table).to have_sort(:id)
+      expect(table).to have_sort(:id, :desc)
+      expect(table).to have_no_sort(:id, :asc)
+      expect(table).to have_no_sort(:name)
+      expect(table.sort_direction(:id)).to eq(:desc)
+      expect(table.sort_direction(:name)).to be_nil
+      expect(table.has_sort?(:id, :asc, wait: 0)).to be(false)
+      expect(table.has_no_sort?(:id, wait: 0)).to be(false)
+      expect { table.has_sort?(:id, :up) }.to raise_error(ArgumentError, /:asc or :desc/)
+      expect { table.has_no_sort?(:id, "") }.to raise_error(ArgumentError, /:asc or :desc/)
+    end
+
+    describe "sorting" do
+      def sorted_names
+        index.table.rows.map { |row| row.cell(:name).text }
+      end
+
+      it "follows the header link, which sorts an unsorted column descending first" do
+        expect(index.table.sort_by(:name)).to eq(:desc)
+        expect(index.table).to have_sort(:name, :desc)
+        expect(index.table).to have_no_sort(:id)
+        expect(sorted_names).to eq(customers.map(&:name).reverse)
+        expect(index.table.sort_by(:name)).to eq(:asc)
+        expect(sorted_names).to eq(customers.map(&:name))
+      end
+
+      it "clicks until the column shows the direction" do
+        index.table.sort_by(:name, :asc)
+        expect(index.table).to have_sort(:name, :asc)
+        expect(sorted_names).to eq(customers.map(&:name))
+        index.table.sort_by(:name, :desc)
+        expect(index.table).to have_sort(:name, :desc)
+        expect(sorted_names).to eq(customers.map(&:name).reverse)
+      end
+
+      it "does not click when the column already shows the direction" do
+        expect(index.table.sort_by(:id, :desc)).to eq(:desc)
+        expect(sorted_names).to eq(customers.map(&:name).reverse)
+        expect(index.table.sort_by(:id, "asc")).to eq(:asc)
+        expect(sorted_names).to eq(customers.map(&:name))
+      end
+
+      it "takes a column by its label and a sort key that differs from it" do
+        expect(index.table.sort_by("Created", :asc)).to eq(:asc)
+        expect(index.table).to have_sort(:created, :asc)
+        expect(index.table).to have_no_sort(:id)
+      end
+
+      it "rejects a direction or a column it cannot sort by" do
+        expect { table.sort_by(:name, :up) }.to raise_error(ArgumentError, /:asc or :desc/)
+        expect { table.sort_by(:category) }.to raise_error(ArgumentError, /:category is not a sortable column/)
+        expect { table.sort_by(:secret) }.to raise_error(ArgumentError, /:secret is not declared/)
+        expect(table).to have_sort(:id, :desc)
+      end
     end
   end
 
@@ -203,7 +254,7 @@ RSpec.describe ActiveAdminPageObjects::Table do
 
     before do
       index.load
-      hide(".col-email")
+      hide('[data-column="email"]')
     end
 
     it "leaves a hidden column out by default" do
@@ -236,7 +287,7 @@ RSpec.describe ActiveAdminPageObjects::Table do
     end
 
     it "takes a hidden column declared with visible: :all" do
-      hide(".col-status")
+      hide('[data-column="status"]')
       declared = declared_table do
         column :name, "Name"
         column :email, "Email", visible: :all
@@ -246,18 +297,25 @@ RSpec.describe ActiveAdminPageObjects::Table do
       row = declared.row(customer.id)
       expect(row.cell(:email).text(:all)).to eq(customer.email)
       expect(row).to have_cell(:email, exact_text: customer.email)
-      expect(row.status_tag(:status).label).to eq("Active")
-      expect(row).to have_status_tag(:status, "Active")
-      expect(declared).to have_sortable_column(:email)
       expect(declared).to have_declared_columns
       expect(declared).to have_exact_columns(only: %i[name email])
       expect(declared.exact_mismatches).to include(missing: [], labels: {})
       Capybara.using_wait_time(0) do
         expect { row.cell(:email, visible: :visible) }.to raise_error(Capybara::ElementNotFound)
         expect(row.has_cell?(:email, visible: :visible)).to be(false)
-        expect(row.has_status_tag?(:status, "Active", visible: :visible)).to be(false)
       end
       expect(declared.declared_label_mismatches(visible: :visible)).to eq("email" => nil, "status" => nil)
+    end
+
+    it "leaves a hidden selection or actions column out by default" do
+      hide("thead th:first-child, thead th:last-child")
+      expect(table.exact_mismatches(except: %i[email notes])).to eq(missing: %w[selectable actions], unexpected: [], labels: {})
+      expect(table).to have_exact_columns(except: :notes, visible: :all)
+
+      partial = declared_table { column :name, "Name" }
+      expect(partial.exact_mismatches[:unexpected]).not_to include("selectable", "actions")
+      expect(partial.exact_mismatches(visible: :all)[:unexpected]).to include("selectable", "actions")
+      expect(declared_table { column :actions, "", visible: :all }).to have_declared_columns
     end
   end
 
@@ -270,18 +328,12 @@ RSpec.describe ActiveAdminPageObjects::Table do
     end
 
     it "rejects an undeclared key before it queries the page" do
-      strict = strict_class.new(nil, nil)
+      row = described_class::Row.new(strict_class.new(nil, nil), nil)
       message = /:secret is not declared; declared keys: id, name/
-      expect { strict.sort_by(:secret) }.to raise_error(ArgumentError, message)
-      expect { strict.has_sortable_column?(:secret) }.to raise_error(ArgumentError, message)
-
-      row = described_class::Row.new(strict, nil)
       expect { row.cell(:secret) }.to raise_error(ArgumentError, message)
       expect { row.has_cell?(:secret) }.to raise_error(ArgumentError, message)
       expect { row.has_no_cell?(:secret) }.to raise_error(ArgumentError, message)
-      expect { row.status_tag("Secret") }.to raise_error(ArgumentError, /"Secret" is not declared/)
-      expect { row.has_status_tag?(:secret, "Active") }.to raise_error(ArgumentError, message)
-      expect { row.has_no_status_tag?(:secret, "Active") }.to raise_error(ArgumentError, message)
+      expect { row.cell("Secret") }.to raise_error(ArgumentError, /"Secret" is not declared/)
     end
 
     it "requires a label" do

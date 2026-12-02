@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 module ActiveAdminPageObjects
-  # The flash messages under the title bar. ActiveAdmin 3 renders the
-  # container on every page, so `has_no_flash?` also works without flashes.
+  # The flash messages under the page header. ActiveAdmin 4 renders the
+  # `notice`, `alert` and `error` types only.
   class Flashes < Section
     selector_key :flashes
 
-    TYPES = %i[notice alert error warning].freeze
+    TYPES = %i[notice alert error].freeze
 
     # True when a flash of +type+ contains +text+.
     # @raise [ArgumentError] when +type+ is not one of TYPES
@@ -29,11 +29,16 @@ module ActiveAdminPageObjects
     private
 
     def flash_selector(type)
-      unless type.respond_to?(:to_sym) && TYPES.include?(type.to_sym)
-        raise ArgumentError, "flash type must be one of #{TYPES.inspect}, got #{type.inspect}"
+      unless type.respond_to?(:to_sym) && flash_types.include?(type.to_sym)
+        raise ArgumentError, "flash type must be one of #{flash_types.inspect}, got #{type.inspect}"
       end
 
       sel(:"flash_#{type}")
+    end
+
+    # The types this layout renders. A theme that renders more overrides it.
+    def flash_types
+      TYPES
     end
   end
 end

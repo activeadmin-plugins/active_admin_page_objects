@@ -2,20 +2,6 @@
 
 ActiveRecord::Schema.verbose = false
 ActiveRecord::Schema.define do
-  create_table :admin_users do |t|
-    t.string :email
-    t.timestamps
-  end
-
-  create_table :active_admin_comments do |t|
-    t.string :namespace
-    t.text :body
-    t.references :resource, polymorphic: true
-    t.references :author, polymorphic: true
-    t.timestamps
-  end
-  add_index :active_admin_comments, :namespace
-
   create_table :categories do |t|
     t.string :name
   end
@@ -32,6 +18,11 @@ ActiveRecord::Schema.define do
     t.timestamps
   end
 
+  create_table :documents do |t|
+    t.string :name, :state, :kind, :code, :attachment_name
+    t.boolean :archived, default: false, null: false
+  end
+
   create_table :orders do |t|
     t.string :reference, :state
     t.integer :quantity
@@ -39,12 +30,26 @@ ActiveRecord::Schema.define do
     t.timestamps
   end
 
-  create_table :documents do |t|
-    t.string :name, :state, :kind, :code, :attachment_name
-    t.boolean :archived, default: false, null: false
+  create_table :tags do |t|
+    t.string :name
   end
 
-  create_table :tags do |t|
+  create_table :line_items do |t|
+    t.references :order
+    t.string :sku, :kind
+    t.integer :quantity
+  end
+
+  create_table :active_admin_comments do |t|
+    t.string :namespace
+    t.text :body
+    t.references :resource, polymorphic: true
+    t.references :author, polymorphic: true
+    t.timestamps
+  end
+  add_index :active_admin_comments, :namespace
+
+  create_table :admin_users do |t|
     t.string :name
   end
 end

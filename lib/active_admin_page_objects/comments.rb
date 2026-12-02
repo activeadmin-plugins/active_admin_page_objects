@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
 module ActiveAdminPageObjects
-  # The comments panel of a show page. Declare it on the page:
+  # The comments of a show page. Declare it on the page; the page must render
+  # them, which the default show page does and a custom `show` block does not
+  # until it calls `active_admin_comments_for(resource)`:
   #
   #   section :comments, ActiveAdminPageObjects::Comments
   class Comments < Section
     selector_key :comments
 
-    # The number in the "Comments (N)" title, 0 without one.
+    # The number in the "All Comments (N)" title.
     # @return [Integer]
     def count
       find(:active_admin, :comments_title).text[/\((\d+)\)/, 1].to_i

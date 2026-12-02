@@ -2,7 +2,7 @@
 
 module ActiveAdminPageObjects
   # A `has_many` block of a resource form, with the fieldsets of its nested
-  # records. Reached with `form.has_many(:orders)`.
+  # records. Reached with `form.has_many(:line_items)`.
   class HasMany < Section
     selector_key :has_many
 
@@ -45,7 +45,7 @@ module ActiveAdminPageObjects
       private
 
       # Formtastic ids a field `<name with [] turned into _>`, so the prefix of
-      # `customer[orders_attributes][0][reference]` is `customer_orders_attributes_0`.
+      # `order[line_items_attributes][0][sku]` is `order_line_items_attributes_0`.
       # A check_boxes or multiple select name ends in `[]` after the attribute.
       def field_prefix
         first_control_name.delete_suffix("[]").sub(/\[[^\]]*\]\z/, "").tr("[", "_").delete("]")

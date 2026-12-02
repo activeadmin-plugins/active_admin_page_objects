@@ -7,11 +7,11 @@ module ActiveAdminPageObjects
   #
   # The title is a String, compared whole and ignoring case, or a Regexp for a
   # title with a changing part: `page.panel(/\ARoutes \(\d+\)\z/)`.
-  # Sidebar sections and the comments panel are left out: see Sidebar and Comments.
   class Panel < Section
     selector_key :panel
 
-    # The panel title text.
+    # The panel title text. The panel's own title and body come before those
+    # of a panel nested in its body.
     # @return [String]
     def title
       find(:active_admin, :panel_title, match: :first).text.strip

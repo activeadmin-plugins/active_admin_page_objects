@@ -26,7 +26,7 @@ module ActiveAdminPageObjects
       "boolean" => :BooleanField,
       "radio" => :RadioField,
       "check_boxes" => :CheckBoxesField,
-      "datepicker" => :DatePickerField,
+      "date_picker" => :DatePickerField,
       "file" => :FileField
     }.freeze
     private_constant :FIELD_CLASSES

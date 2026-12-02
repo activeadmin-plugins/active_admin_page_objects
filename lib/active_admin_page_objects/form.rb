@@ -9,8 +9,8 @@ module ActiveAdminPageObjects
   #   section :form, ActiveAdminPageObjects::Form do
   #     field :email, "Email", ActiveAdminPageObjects::Form::StringField
   #     field :status, "Status", ActiveAdminPageObjects::Form::SelectField
-  #     has_many :orders, "Orders" do
-  #       field :reference, "Reference", ActiveAdminPageObjects::Form::StringField
+  #     has_many :line_items, "Line Items" do
+  #       field :sku, "Sku", ActiveAdminPageObjects::Form::StringField
   #     end
   #   end
   class Form < Section
@@ -122,7 +122,7 @@ module ActiveAdminPageObjects
       find(:active_admin, :form_submit, match: :first).click
     end
 
-    # The `has_many` block of +association+, e.g. `has_many(:orders)`. A form
+    # The `has_many` block of +association+, e.g. `has_many(:line_items)`. A form
     # that declares has_many blocks takes the declared name. A hidden block is
     # found with `visible: :all`.
     # @raise [ArgumentError] when has_many blocks are declared and +association+ is not one of them
@@ -206,7 +206,7 @@ module ActiveAdminPageObjects
       container = sel(:has_many, name)
       return unless first(:css, container, minimum: 0, wait: false, **visibility)
 
-      label_text("#{container} > h3", **visibility).to_s
+      label_text("#{container} > #{sel(:has_many_heading)}", **visibility).to_s
     end
 
     # The fields outside the has_many blocks, and one entry per has_many block.
@@ -220,12 +220,7 @@ module ActiveAdminPageObjects
       every = all(:active_admin, :has_many_container, visible: :all, wait: false)
       nested = every.flat_map { |node| node.all(:active_admin, :has_many_container, visible: :all, wait: false).to_a }
       containers = all(:active_admin, :has_many_container, wait: false, **visibility)
-      [containers, nested].map { |nodes| nodes.map { |node| has_many_key(node) } }.reduce(:-).uniq
-    end
-
-    # The association is the container's other class: `has_many_container orders`.
-    def has_many_key(container)
-      (class_names(container) - ["has_many_container"]).first
+      [containers, nested].map { |nodes| nodes.map { |node| node["data-has-many-association"] } }.reduce(:-).uniq
     end
   end
 end

@@ -3,8 +3,7 @@
 require "date"
 
 module ActiveAdminPageObjects
-  # A date range filter: "from" and "to" text inputs with a jQuery UI
-  # datepicker. The dates are typed in, not picked.
+  # A date range filter: "from" and "to" date inputs.
   class DateRangeFilter < Filter
     # Sets the range. Takes Date objects or ISO strings ("2026-01-31"); nil
     # or "" clears that end.
@@ -39,8 +38,8 @@ module ActiveAdminPageObjects
     end
 
     def fill_date(input, value)
-      value = Date.iso8601(value) if value.is_a?(String) && !value.empty?
-      type_date(input, iso(value))
+      value = nil if value == ""
+      input.set(value.nil? || value.respond_to?(:strftime) ? value : Date.iso8601(value.to_s))
     end
 
     def range_matches?(from, to)

@@ -9,20 +9,13 @@ RSpec.describe ActiveAdminPageObjects::Selectors do
   end
 
   it "reads the map and fills placeholders" do
-    expect(ActiveAdminPageObjects.selector(:table)).to eq("table.index_table")
+    expect(ActiveAdminPageObjects.selector(:table)).to eq("table.data-table")
     expect(ActiveAdminPageObjects.selector(:filter, "name")).to eq("#q_name_input")
-    expect(ActiveAdminPageObjects.selector(:form_input, "customer", "name")).to eq("li#customer_name_input")
   end
 
-  it "raises for a key ActiveAdmin 3 lacks" do
-    expect { ActiveAdminPageObjects.selector(:dark_mode_toggle) }
-      .to raise_error(ActiveAdminPageObjects::NotInActiveAdmin3, /dark mode toggle is not in ActiveAdmin 3/)
-    expect { ActiveAdminPageObjects.selector(:user_menu_button) }
-      .to raise_error(ActiveAdminPageObjects::NotInActiveAdmin3, /user menu button is not in ActiveAdmin 3/)
-  end
-
-  it "has a selector for the components ActiveAdmin 4 removed" do
-    expect(described_class::DEFAULTS.values_at(:tabs, :utility_navigation, :action_item_dropdown)).to all(be_a(String))
+  it "raises for a key ActiveAdmin 4 removed" do
+    expect { ActiveAdminPageObjects.selector(:tabs) }
+      .to raise_error(ActiveAdminPageObjects::RemovedInActiveAdmin4, /tabs was removed in ActiveAdmin 4/)
   end
 
   it "raises KeyError for an unknown key" do
@@ -35,14 +28,14 @@ RSpec.describe ActiveAdminPageObjects::Selectors do
       expect(ActiveAdminPageObjects.selector(:table)).to eq("table.themed")
     end
 
-    it "replaces an entry ActiveAdmin 3 lacks" do
-      ActiveAdminPageObjects.register_selectors(dark_mode_toggle: ".my-toggle")
-      expect(ActiveAdminPageObjects.selector(:dark_mode_toggle)).to eq(".my-toggle")
+    it "replaces a removed key" do
+      ActiveAdminPageObjects.register_selectors(tabs: ".my-tabs")
+      expect(ActiveAdminPageObjects.selector(:tabs)).to eq(".my-tabs")
     end
 
     it "leaves the defaults untouched" do
       ActiveAdminPageObjects.register_selectors(table: "table.themed")
-      expect(described_class::DEFAULTS[:table]).to eq("table.index_table")
+      expect(described_class::DEFAULTS[:table]).to eq("table.data-table")
     end
   end
 end

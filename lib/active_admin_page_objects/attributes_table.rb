@@ -9,12 +9,8 @@ module ActiveAdminPageObjects
   #     row :name, "Name"
   #     row :external_id, "External ID"
   #   end
-  #
-  # `status_tag(:status)`, `status_tags(:status)` and `has_status_tag?` read
-  # the value cell of a row: see StatusTag::Matchers.
   class AttributesTable < Section
     include Declarations
-    include StatusTag::Matchers
 
     selector_key :attributes_table
 
@@ -26,14 +22,15 @@ module ActiveAdminPageObjects
       end
     end
 
-    # True when row +key+ has a value cell matching the Capybara options.
+    # True when row +key+ has a value cell matching the Capybara options. A
+    # String `text:` or `exact_text:` ignores case.
     def has_row?(key, **options)
-      has_css?(cell_selector(key), **visibility_of(key), **options)
+      has_css?(cell_selector(key), **visibility_of(key), **case_insensitive_text(options))
     end
 
     # Waits until row +key+ has no value cell matching the Capybara options.
     def has_no_row?(key, **options)
-      has_no_css?(cell_selector(key), **visibility_of(key), **options)
+      has_no_css?(cell_selector(key), **visibility_of(key), **case_insensitive_text(options))
     end
 
     # The `<tr>` of row +key+. A hidden row is found with `visible: :all`.
@@ -67,8 +64,9 @@ module ActiveAdminPageObjects
       label_text("#{sel(:attributes_table_row, key)} > th", **visibility)
     end
 
+    # A row without a title has no `data-row` and no key.
     def page_element_keys(**visibility)
-      all(:css, sel(:attributes_table_rows), wait: false, **visibility).filter_map { |row| class_key(row, "row-") }
+      all(:css, sel(:attributes_table_rows), wait: false, **visibility).map { |row| row[:"data-row"].to_s }
     end
   end
 end

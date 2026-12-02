@@ -1,145 +1,119 @@
 # frozen_string_literal: true
 
 module ActiveAdminPageObjects
-  # Marks a selector-map entry for a feature that ActiveAdmin 3 does not have.
-  NOT_IN_ACTIVE_ADMIN_3 = Object.new.freeze
+  # Marks a selector-map entry for a feature that ActiveAdmin 4 removed.
+  REMOVED = Object.new.freeze
 
-  # The CSS selector map for vanilla ActiveAdmin 3. A `%s` in a selector is
+  # The CSS selector map for vanilla ActiveAdmin 4. A `%s` in a selector is
   # filled from the arguments of ActiveAdminPageObjects.selector.
   module Selectors
     DEFAULTS = {
-      site_title: "#site_title",
-      dark_mode_toggle: NOT_IN_ACTIVE_ADMIN_3,
-      user_menu_button: NOT_IN_ACTIVE_ADMIN_3,
-      page_title: "#page_title",
+      site_title: "h1[data-test-site-title]",
+      dark_mode_toggle: "button.dark-mode-toggle",
+      user_menu_button: "#user-menu-button",
+      page_title: "[data-test-page-header] h2",
+      utility_navigation: REMOVED,
 
-      utility_navigation: "#utility_nav",
-      utility_navigation_item: "li",
-      utility_navigation_current_user: "#current_user",
-      utility_navigation_logout: "#logout a",
+      breadcrumbs: 'nav[aria-label="breadcrumb"]',
+      breadcrumb_link: "ol > li > a",
 
-      breadcrumbs: "#titlebar_left .breadcrumb",
-      breadcrumb_link: "a",
+      action_items: "[data-test-action-items]",
+      action_item: "a, button",
+      action_item_dropdown: REMOVED,
 
-      # Rendered on every page, also without items.
-      action_items: "#titlebar_right .action_items",
-      action_item: ".action_item > a, .action_item > button, .action_item > .dropdown_menu > .dropdown_menu_button",
-      action_item_dropdown: ".action_item .dropdown_menu",
+      flashes: "[data-test-page-header] + div:not([data-test-page-content])",
+      flash: "div",
+      flash_notice: "div.bg-green-50",
+      flash_alert: "div.bg-yellow-50",
+      flash_error: "div.bg-red-50",
 
-      dropdown_menu_button: "a.dropdown_menu_button",
-      dropdown_menu_list: ".dropdown_menu_list_wrapper",
-      dropdown_menu_item: ".dropdown_menu_list a",
+      main_menu: "#main-menu",
+      main_menu_selected: "a.selected",
 
-      # Rendered on every page, also without flashes.
-      flashes: ".flashes",
-      flash: ".flash",
-      flash_notice: ".flash.flash_notice",
-      flash_alert: ".flash.flash_alert",
-      flash_error: ".flash.flash_error",
-      flash_warning: ".flash.flash_warning",
-
-      main_menu: "#header #tabs",
-      main_menu_selected: "li.current",
-
-      table: "table.index_table",
-      table_header: "thead th.col",
-      table_column_header: "thead th.col-%s",
-      table_sortable_header: "thead th.sortable.col-%s",
-      table_sorted_header: "thead th.sorted-asc, thead th.sorted-desc",
-      table_sort_link: "a",
+      table: "table.data-table",
+      table_header: "thead th",
+      table_column_header: 'thead th[data-column="%s"]',
       table_row: "tbody > tr",
       table_row_by_id: 'tbody > tr[id$="_%s"]',
-      table_cell: "td.col-%s",
-      table_row_checkbox: "input.collection_selection",
-      blank_slate: ".blank_slate_container",
+      table_cell: 'td[data-column="%s"]',
+      table_row_checkbox: "input.batch-actions-resource-selection",
+      # The cells of the actions column at a 1-based column position.
+      table_actions_cell: "tbody > tr > td:nth-child(%s) .data-table-resource-actions",
+      table_row_actions_cell: "td:has(.data-table-resource-actions)",
+      table_row_selection_cell: "td:has(input.batch-actions-resource-selection)",
+      table_sortable_header: 'thead th[data-column="%s"][data-sortable]',
+      table_sorted_header: 'thead th[data-column="%s"][data-sort-direction]',
+      table_sorted_header_in: 'thead th[data-column="%s"][data-sort-direction="%s"]',
+      table_sort_link: "a",
+      status_tag: ".status-tag",
+      status_tag_with_status: '[data-status="%s"]',
+      blank_slate: ".main-content-container .border-dashed",
 
-      attributes_table: ".attributes_table",
-      attributes_table_row: "tr.row-%s",
-      attributes_table_rows: "tr[class*='row-']",
+      attributes_table: ".attributes-table",
+      attributes_table_row: 'tr[data-row="%s"]',
+      attributes_table_rows: "tr[data-row]",
 
-      status_tag: ".status_tag",
+      panel: ".panel",
+      panel_title: ".panel-title",
+      panel_body: ".panel-body",
 
-      # Sidebar sections and the comments panel are panels too in ActiveAdmin 3;
-      # they have their own sections, so `panel` leaves them out.
-      panel: ".panel:not(.sidebar_section):not(.comments)",
-      panel_title: "h3",
-      panel_body: ".panel_contents",
-
-      sidebar: "#sidebar",
-      sidebar_section: "#sidebar .sidebar_section",
-      sidebar_title: "h3",
-      sidebar_body: ".panel_contents",
-
-      filters: "#filters_sidebar_section form.filter_form",
+      filters: "form.filters-form",
       filter: "#q_%s_input",
-      filter_wrappers: ".filter_form_field",
-      filter_predicate: "select",
-      filter_value: "input",
-      filter_range_from: 'input[name*="_gteq"]',
-      filter_range_to: 'input[name*="_lteq"]',
-      filters_footer: "form.filter_form .buttons",
-      filters_submit: "input[type=submit]",
-      filters_clear: "a.clear_filters_btn",
+      filter_wrappers: ".filters-form-field",
+      filter_predicate: "select[data-search-methods]",
+      filter_value: ".filters-form-input-group > input",
+      filter_range_from: 'input[name$="_gteq]"]',
+      filter_range_to: 'input[name$="_lteq]"]',
+      filters_footer: ".filters-form-buttons",
+      filters_submit: ".filters-form-submit",
+      filters_clear: ".filters-form-clear",
 
       scopes: ".scopes",
-      scope: ".table_tools_segmented_control li.scope > a",
-      scope_selected: ".table_tools_segmented_control li.scope.selected > a",
-      scope_count: "span.count",
+      scope: "a.index-button",
+      scope_selected: "a.index-button-selected",
+      scope_count: ".scopes-count",
 
-      pagination: "#index_footer .pagination",
-      pagination_current: ".page.current",
-      pagination_next: ".next a",
-      pagination_previous: ".prev a",
+      pagination: "nav[data-test-pagination]",
+      pagination_current: "a.bg-blue-500",
+      pagination_next: 'a[rel="next"]:has(.sr-only)',
+      pagination_previous: 'a[rel="prev"]:has(.sr-only)',
 
-      download_links: "#index_footer .download_links",
+      download_links: ".paginated-collection-footer > div:has(> a)",
       download_link: "a",
 
       batch_actions: "form#collection_selection",
-      batch_actions_toggle_all: "#collection_selection_toggle_all",
-      batch_actions_button: ".batch_actions_selector a.dropdown_menu_button",
-      batch_actions_menu: ".batch_actions_selector .dropdown_menu_list_wrapper",
-      batch_action_item: ".batch_actions_selector a.batch_action[data-action]",
-
-      modal_dialog: ".active_admin_dialog",
-      modal_dialog_title: ".ui-dialog-title",
-      modal_dialog_form: "form#dialog_confirm",
-      modal_dialog_ok: ".ui-dialog-buttonset button:nth-child(1)",
-      modal_dialog_cancel: ".ui-dialog-buttonset button:nth-child(2)",
+      batch_actions_toggle_all: "input.batch-actions-toggle-all",
+      batch_actions_button: ".batch-actions-dropdown-toggle",
+      batch_action_item: "[data-batch-action-item]",
 
       form: "form.formtastic:not(.active_admin_comment)",
-      # Hidden inputs and the delete checkbox of a has_many fieldset are not fields.
-      form_input_wrapper: "li.input:not(.hidden):not(.has_many_delete)",
+      # Hidden inputs are not fields.
+      form_input_wrapper: "li.input:not(.hidden):not(.has-many-delete)",
+      has_many_container: ".has-many-container",
+      has_many: '.has-many-container[data-has-many-association="%s"]',
+      has_many_heading: "h3.has-many-fields-title",
+      has_many_fieldset: "fieldset.has-many-fields",
+      has_many_add: "a.has-many-add",
+      has_many_remove: "a.has-many-remove",
+      has_many_delete: "li.has-many-delete input[type=checkbox]",
       form_input: "li#%s_%s_input",
       form_choice: "li.choice label",
       # The hidden input of a boolean or check_boxes wrapper is not a control.
       form_control: "input:not([type=hidden]), select, textarea",
-      form_inline_error: "p.inline-errors",
+      form_inline_error: ".inline-errors",
       form_semantic_error: "ul.errors > li",
       form_submit: "fieldset.actions input[type=submit], fieldset.actions button[type=submit]",
+      comments: "#active-admin-comments-form",
+      # The comments block has two bold titles: "Comments", then "All Comments (N)".
+      comments_title: "div.font-bold:not(:first-child)",
+      comment: "[data-test-comment-container]",
+      comment_body: "[data-test-comment-container] > div:nth-child(2)",
+      comment_author: "[data-test-comment-container] > div:first-child > span:first-child",
+      comment_delete: '[data-test-comment-container] > a[data-method="delete"]',
+      comment_input: 'textarea[name="comment[body]"]',
+      comment_submit: "form fieldset.actions input[type=submit], form fieldset.actions button[type=submit]",
 
-      has_many_container: ".has_many_container",
-      has_many: ".has_many_container.%s",
-      has_many_heading: "h3",
-      has_many_fieldset: "fieldset.has_many_fields",
-      has_many_add: "a.has_many_add",
-      has_many_remove: "a.has_many_remove",
-      has_many_delete: "li.has_many_delete input[type=checkbox]",
-
-      # `ul#tabs` (the main menu) and `ul#utility_nav` carry the `tabs` class too.
-      tabs: "#active_admin_content .tabs",
-      tab_link: ".nav-tabs > li > a",
-      tab_current_link: ".nav-tabs > li.ui-tabs-active > a",
-      tab_panel: ".tab-content > div",
-
-      comments: '[id^="active_admin_comments_for_"]',
-      comments_title: "h3",
-      # The comment form carries the `active_admin_comment` class too.
-      comment: "div.active_admin_comment",
-      comment_body: ".active_admin_comment_body",
-      comment_author: ".active_admin_comment_author",
-      comment_delete: '.active_admin_comment_meta a[data-method="delete"]',
-      comment_input: "#active_admin_comment_body",
-      comment_submit: "form.active_admin_comment input[type=submit]"
+      tabs: REMOVED
     }.freeze
 
     # The map in use: DEFAULTS plus ActiveAdminPageObjects.register_selectors.
@@ -148,12 +122,12 @@ module ActiveAdminPageObjects
 
   class << self
     # The CSS selector for +key+.
-    # @raise [NotInActiveAdmin3] when ActiveAdmin 3 does not have the feature
+    # @raise [RemovedInActiveAdmin4] when ActiveAdmin 4 removed the feature
     # @raise [KeyError] when no selector is registered for +key+
     # @return [String]
     def selector(key, *args)
       css = Selectors::MAP.fetch(key) { raise KeyError, "no selector for #{key.inspect}" }
-      raise NotInActiveAdmin3, "#{key.to_s.tr('_', ' ')} is not in ActiveAdmin 3" if css.equal?(NOT_IN_ACTIVE_ADMIN_3)
+      raise RemovedInActiveAdmin4, "#{key.to_s.tr('_', ' ')} was removed in ActiveAdmin 4" if css.equal?(REMOVED)
 
       args.empty? ? css : format(css, *args)
     end

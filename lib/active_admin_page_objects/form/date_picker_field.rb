@@ -4,12 +4,11 @@ require_relative "string_field"
 
 module ActiveAdminPageObjects
   class Form
-    # An `as: :datepicker` field: a text input with a jQuery UI datepicker.
-    # The date is typed in, not picked.
+    # An `as: :date_picker` field: a native `<input type="date">`.
     class DatePickerField < StringField
-      # Types the date: a Date, or a string such as "2026-01-31".
+      # Sets the date: a Date, or a string such as "2026-01-31".
       def fill(value)
-        type_date(input, iso_date(value))
+        input.set(iso_date(value))
       end
     end
   end

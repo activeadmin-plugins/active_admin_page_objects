@@ -10,10 +10,11 @@ module ActiveAdminPageObjects
   class MainMenu < Section
     selector_key :main_menu
 
-    # The root is the `ul` itself; a nested item holds its submenu in a `ul`.
-    ITEM_XPATH = "./li | ./ul/li"
-    LABEL_XPATH = "./a | ./span"
-    LINK_XPATH = "./a"
+    ITEM_XPATH = "./ul/li"
+    LABEL_XPATH = "./a | ./button | ./div/a"
+    LINK_XPATH = "./a | ./div/a"
+    TOGGLE_XPATH = "./button | ./div/button"
+    SUBMENU_XPATH = "./ul"
 
     # Visits the menu item at the label path +labels+.
     def go(*labels)
@@ -31,15 +32,15 @@ module ActiveAdminPageObjects
     end
 
     # Navigates to the menu item at the label path +labels+ as a user does:
-    # hovers each parent, then clicks the item's link. It sees visible items
-    # only, so a submenu that stays hidden raises Capybara::ElementNotFound.
-    # A driver without hover support skips the hovering.
+    # opens each collapsed parent with its toggle button, then clicks the item's
+    # link. It sees visible items only, so a submenu that stays hidden raises
+    # Capybara::ElementNotFound.
     def click(*labels)
       raise ArgumentError, "give at least one label" if labels.empty?
 
       root_element.synchronize do
         *parents, last = labels
-        scope = parents.reduce(root_element) { |current, label| hover(visible_item(current, label, labels)) }
+        scope = parents.reduce(root_element) { |current, label| expand(visible_item(current, label, labels)) }
         visible_item(scope, last, labels).find(:xpath, LINK_XPATH, wait: false).click
       end
     end
@@ -70,7 +71,8 @@ module ActiveAdminPageObjects
     # The label path of the current item, e.g. `["Catalog", "Orders"]`.
     # @return [Array<String>]
     def current_labels
-      current_path_in(root_element).map { |li| label_of(li) }
+      path = current_path_in(root_element)
+      path ? path.map { |li| label_of(li) } : []
     end
 
     private
@@ -84,8 +86,7 @@ module ActiveAdminPageObjects
 
     def link_href(item)
       href = item.first(:xpath, LINK_XPATH, visible: :all, minimum: 0, wait: false)&.[](:href).to_s
-      # A parent item links to "#", which a browser reports as the page URL plus "#".
-      href unless href.empty? || href.end_with?("#")
+      href unless href.empty? || href == "#"
     end
 
     # A browser driver reports the absolute URL, so a path is compared to the
@@ -114,10 +115,8 @@ module ActiveAdminPageObjects
         raise(Capybara::ElementNotFound, "no visible menu item #{label.inspect} in #{path.inspect}")
     end
 
-    def hover(item)
-      item.find(:xpath, LABEL_XPATH, wait: false).hover
-      item
-    rescue Capybara::NotSupportedByDriverError
+    def expand(item)
+      item.first(:xpath, TOGGLE_XPATH, minimum: 0, wait: false)&.click unless item.has_xpath?(SUBMENU_XPATH, wait: false)
       item
     end
 
@@ -129,10 +128,15 @@ module ActiveAdminPageObjects
       item.first(:xpath, LABEL_XPATH, visible: :all, minimum: 0)&.text(:all).to_s.strip
     end
 
-    # ActiveAdmin marks the current item and each of its parents.
     def current_path_in(scope)
-      current = children(scope).find { |li| li.matches_css?(sel(:main_menu_selected), visible: :all, wait: false) }
-      current ? [current, *current_path_in(current)] : []
+      children(scope).each do |li|
+        return [li] if li.has_xpath?(LINK_XPATH, visible: :all, wait: false) &&
+                       li.first(:xpath, LINK_XPATH, visible: :all).matches_css?(sel(:main_menu_selected), wait: false)
+
+        nested = current_path_in(li)
+        return [li, *nested] if nested
+      end
+      nil
     end
   end
 end
