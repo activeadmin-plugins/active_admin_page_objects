@@ -34,10 +34,13 @@ module ActiveAdminPageObjects
     end
 
     # The key ActiveAdmin writes into the `col-<key>` and `row-<key>` classes:
-    # `"EXTERNAL ID"` and `:external_id` both become `"external_id"`.
+    # `"EXTERNAL ID"` and `:external_id` both become `"external_id"`. A Symbol
+    # of lowercase letters, digits and underscores stays as it is: formtastic
+    # ids an attribute such as `:_memo` with its leading underscore.
     # @return [String]
     def slug(key)
       text = key.to_s
+      return text if key.is_a?(Symbol) && text.match?(/\A[a-z0-9_]+\z/)
       return text.parameterize(separator: "_") if text.respond_to?(:parameterize)
 
       text.downcase.gsub(/[^a-z0-9]+/, "_").gsub(/\A_+|_+\z/, "")

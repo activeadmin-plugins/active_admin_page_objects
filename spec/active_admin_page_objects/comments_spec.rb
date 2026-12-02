@@ -36,6 +36,17 @@ RSpec.describe ActiveAdminPageObjects::Comments do
     expect(ActiveAdmin::Comment.pluck(:body)).to eq(["First comment"])
   end
 
+  # Without automatic reload, the panel found before the submit goes stale
+  # when the page reloads, so #add must look in the new page.
+  it "adds a comment without Capybara's automatic reload" do
+    Capybara.automatic_reload = false
+    show.load(id: customer.id)
+    show.comments.add("First comment")
+    expect(show.comments).to have_comment("First comment")
+  ensure
+    Capybara.automatic_reload = true
+  end
+
   it "reads existing comments" do
     create_comment("First comment")
     create_comment("Second comment")

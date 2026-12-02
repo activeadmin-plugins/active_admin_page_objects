@@ -41,17 +41,22 @@ module ActiveAdminPageObjects
       wait_until_gone
     end
 
-    # True when the dialog form has a field named +name+.
+    # True when the dialog form has a field named +name+. Takes the filters of
+    # Capybara's `:field` selector: `with:`, `type:`, `disabled:`, `placeholder:`.
     def has_field?(name, **options)
-      has_css?("#{sel(:modal_dialog_form)} #{field_selector(name)}", **options)
+      dialog_form.has_selector?(:field, name: name.to_s, **options)
     end
 
-    # Waits until the dialog form has no field named +name+.
+    # Waits until the dialog form has no such field.
     def has_no_field?(name, **options)
-      has_no_css?("#{sel(:modal_dialog_form)} #{field_selector(name)}", **options)
+      dialog_form.has_no_selector?(:field, name: name.to_s, **options)
     end
 
     private
+
+    def dialog_form
+      find(:active_admin, :modal_dialog_form)
+    end
 
     def field_selector(name)
       format('[name="%s"]', name)

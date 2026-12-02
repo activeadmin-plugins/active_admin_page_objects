@@ -57,6 +57,18 @@ module ActiveAdminPageObjects
       eventually(**options) { !item_with_href?(labels, href) }
     end
 
+    # True when the item at the label path +labels+ is a parent with a
+    # submenu, at any level: `has_submenu?("Billing", "Stripe")`. A parent
+    # links to "#", so `href:` does not tell it apart.
+    def has_submenu?(*labels, **options)
+      eventually(**options) { submenu?(labels) }
+    end
+
+    # Waits until the item at +labels+ is missing or has no submenu.
+    def has_no_submenu?(*labels, **options)
+      eventually(**options) { !submenu?(labels) }
+    end
+
     # The labels of the top-level items, or of the submenu at the label path
     # +parents+, in menu order: `labels("Catalog") # => ["Categories", "Orders"]`.
     # @return [Array<String>]
@@ -74,6 +86,11 @@ module ActiveAdminPageObjects
     end
 
     private
+
+    def submenu?(labels)
+      item = find_item(labels)
+      !item.nil? && children(item).any?
+    end
 
     def item_with_href?(labels, expected)
       item = find_item(labels)

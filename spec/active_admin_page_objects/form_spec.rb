@@ -202,6 +202,15 @@ RSpec.describe ActiveAdminPageObjects::Form do
       expect(mistyped).to have_declared_fields
     end
 
+    it "reaches a field whose attribute starts with an underscore" do
+      form_page.load(action: "new", query: { with_memo: 1 })
+      lenient = described_class.new(form_page, form.root_element)
+      lenient.field(:_memo).fill("Call back")
+      expect(lenient.field(:_memo).value).to eq("Call back")
+      declared = Class.new(described_class) { field :_memo, "Memo", ActiveAdminPageObjects::Form::StringField }
+      expect(declared.new(form_page, form.root_element)).to have_declared_fields
+    end
+
     it "takes any key without declarations" do
       form_page.load(action: "new")
       lenient = described_class.new(form_page, form.root_element)

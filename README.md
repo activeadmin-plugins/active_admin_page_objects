@@ -150,6 +150,7 @@ page_object.main_menu.go("Catalog", "Orders")
 page_object.main_menu.click("Catalog", "Orders")
 expect(page_object.main_menu).to have_item("Catalog", "Categories")
 expect(page_object.main_menu).to have_item("Catalog", "Orders", href: "/admin/orders")
+expect(page_object.main_menu).to have_submenu("Catalog") # a parent; its link is "#"
 page_object.main_menu.href("Catalog", "Orders") # => "http://127.0.0.1:3000/admin/orders" in a browser
 page_object.main_menu.current_labels # => ["Catalog", "Orders"]
 page_object.main_menu.labels("Catalog") # => ["Categories", "Orders"]
@@ -289,7 +290,7 @@ comments.delete("Called back") # accepts the browser confirmation
 
 ### Filters
 
-`filter(key)` returns the section typed by the filter input: `StringFilter`, `NumericFilter`, `SelectFilter`, `BooleanFilter` or `DateRangeFilter`. The key is the one given to `filter :key`; the section wraps `#q_<key>_input`. Filters that [declare their filters](#declared-labels) take the declared name. A filter whose key holds its predicate, such as `filter :uuid_eq`, has a bare input and no predicate select: `fill_in(with:)` and `have_value` work, and a `predicate:` raises.
+`filter(key)` returns the section typed by the filter input: `StringFilter`, `NumericFilter`, `SelectFilter`, `BooleanFilter`, `DateRangeFilter` or `CheckBoxesFilter`. The key is the one given to `filter :key`; the section wraps `#q_<key>_input`. Filters that [declare their filters](#declared-labels) take the declared name. A filter whose key holds its predicate, such as `filter :uuid_eq`, has a bare input and no predicate select: `fill_in(with:)` and `have_value` work, and a `predicate:` raises.
 
 ```ruby
 filters = index.filters
@@ -298,6 +299,7 @@ filters.filter(:balance).fill_in(with: 100, predicate: :gt)
 filters.filter(:status).select_option("Active")
 filters.filter(:active).set(true) # false, or nil for "Any"
 filters.filter(:created_at).set("2026-01-01", Date.new(2026, 1, 31))
+filters.filter(:tier).set(%w[Gold Silver]) # check_boxes: ticks these, unticks the rest
 filters.submit
 filters.clear # needs a JavaScript driver
 
@@ -305,6 +307,7 @@ expect(filters.filter(:name)).to have_value("Acme", predicate: "Equals")
 expect(filters.filter(:status)).to have_selected("Active")
 expect(filters.filter(:active)).to have_value(true)
 expect(filters.filter(:created_at)).to have_range("2026-01-01", "2026-01-31")
+expect(filters.filter(:tier)).to have_checked("Gold", "Silver")
 ```
 
 `DateRangeFilter` types the dates into the two inputs. It does not use the jQuery UI datepicker: it closes the picker through jQuery UI and waits until it is hidden, so the picker never covers the **Filter** button. `set` takes Date objects or ISO strings; `nil` or `""` clears that end.
@@ -335,6 +338,8 @@ index.scopes.labels # => ["All", "Active"]
 index.scopes.select("Active")
 expect(index.scopes).to have_selected("Active")
 index.scopes.count("Active") # => 12, or nil without a count
+index.scopes.href("Active") # => "/admin/customers?scope=active"
+index.scopes.hrefs # => {"All" => "/admin/customers?scope=all", "Active" => "..."}
 ```
 
 ### Pagination
@@ -386,6 +391,7 @@ dialog = index.modal_dialog
 dialog.title # => "Are you sure you want to do this?"
 dialog.fill("status", with: "pending") # input, select or datepicker, by field name
 expect(dialog).to have_field("status")
+expect(dialog).to have_field("status", with: "pending", disabled: false) # filters of Capybara's :field
 dialog.confirm # or dialog.cancel
 expect(index).to have_no_modal_dialog
 ```
@@ -403,7 +409,7 @@ form.fill(name: "Acme", category: "Retail", active: false) # in this order
 form.submit
 ```
 
-`field(name)` returns the section typed by the formtastic input class. `fill(value)` sets the field the way its type needs.
+`field(name)` returns the section typed by the formtastic input class. `fill(value)` sets the field the way its type needs. A Symbol name stays as it is, so `field(:_memo)` finds `#customer__memo_input`.
 
 - `Form::StringField` for `string`, `email`, `url`, `phone`, `password`, `number` and `text`: `fill` types the value. `value`.
 - `Form::SelectField` for `select`: `fill` picks the option with that label. `options` (without the blank option) and `selected`. The `<select>` is visible: see [Hidden selects](#hidden-selects).
@@ -478,6 +484,8 @@ expect(orders).to have_fieldsets(count: 2)
 fieldset = orders.add # clicks the add link, returns the new fieldset
 fieldset.fill(reference: "REF-NEW", state: "shipped")
 orders.fieldset(0).field(:quantity).value # => "2"
+orders.fieldset(label: "Kyiv") # the fieldset with a field labelled "Kyiv", without the required "*"
+expect(orders).to have_fieldset(label: "Kyiv")
 expect(orders.fieldset(0)).to have_exact_field_errors(quantity: "must be greater than 0")
 orders.remove(2) # a new fieldset: its remove link
 orders.remove(0) # a saved one: ticks its delete checkbox

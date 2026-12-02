@@ -77,6 +77,7 @@ module ActiveAdminPageObjects
       filter_wrappers: ".filter_form_field",
       filter_predicate: "select",
       filter_value: "input",
+      filter_choice: "fieldset.choices > label",
       filter_range_from: 'input[name*="_gteq"]',
       filter_range_to: 'input[name*="_lteq"]',
       # jQuery UI renders one datepicker for the page, at the end of <body>.

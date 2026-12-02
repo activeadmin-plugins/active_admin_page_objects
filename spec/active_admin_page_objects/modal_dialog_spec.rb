@@ -21,7 +21,11 @@ RSpec.describe ActiveAdminPageObjects::ModalDialog do
     expect(dialog.title).to eq("Are you sure you want to do this?")
     expect(dialog).to have_field("status")
     expect(dialog).to have_no_field("missing", wait: 0)
+    expect(dialog).to have_field("status", type: "select", disabled: false)
+    expect(dialog).to have_no_field("status", type: "textarea", wait: 0)
     dialog.fill("status", with: "pending")
+    expect(dialog).to have_field("status", with: "pending")
+    expect(dialog).to have_no_field("status", with: "closed", wait: 0)
     dialog.confirm
 
     expect(index.flashes).to have_flash(:notice, "Set pending on 3 customers")

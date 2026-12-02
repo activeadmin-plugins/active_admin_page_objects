@@ -28,6 +28,14 @@ RSpec.describe ActiveAdminPageObjects::MainMenu do
       expect { dashboard.main_menu.has_item? }.to raise_error(ArgumentError)
     end
 
+    it "checks for a parent with a submenu" do
+      expect(dashboard.main_menu).to have_submenu("Catalog")
+      expect(dashboard.main_menu).to have_no_submenu("Tags")
+      expect(dashboard.main_menu).to have_no_submenu("Catalog", "Orders")
+      expect(dashboard.main_menu).to have_no_submenu("Reports")
+      expect(dashboard.main_menu.has_submenu?("Tags", wait: 0)).to be(false)
+    end
+
     it "lists item labels" do
       expect(dashboard.main_menu.labels).to eq(%w[Dashboard Customers Tags Catalog])
       expect(dashboard.main_menu.labels("catalog")).to eq(%w[Categories Orders])
