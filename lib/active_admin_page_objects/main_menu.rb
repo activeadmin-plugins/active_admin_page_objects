@@ -58,7 +58,7 @@ module ActiveAdminPageObjects
     end
 
     # True when the item at the label path +labels+ is a parent with a
-    # submenu, at any level: `has_submenu?("Billing", "Stripe")`. A parent
+    # submenu, at any level: `has_submenu?("Settings", "Payments")`. A parent
     # links to "#", so `href:` does not tell it apart.
     def has_submenu?(*labels, **options)
       eventually(**options) { submenu?(labels) }
