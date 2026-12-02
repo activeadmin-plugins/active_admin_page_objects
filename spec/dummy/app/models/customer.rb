@@ -11,13 +11,13 @@ class Customer < ActiveRecord::Base
   accepts_nested_attributes_for :orders, allow_destroy: true
 
   serialize :channels, type: Array, coder: JSON
-  attr_accessor :password
+  attr_accessor :password, :_memo
 
   validates :name, presence: true
   validates :email, format: { with: /\A[^@\s]+@[^@\s]+\z/ }
   validate :base_rules
 
-  def self.ransackable_attributes(_auth = nil) = %w[id name email external_id status balance active category_id created_at]
+  def self.ransackable_attributes(_auth = nil) = %w[id name email external_id status balance active category_id created_at tier]
   def self.ransackable_associations(_auth = nil) = %w[category]
 
   # The check_boxes input also posts a blank value.

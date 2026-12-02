@@ -16,6 +16,42 @@ RSpec.describe ActiveAdminPageObjects::HasMany do
     form_class.new(form_page, form.root_element).has_many(:orders)
   end
 
+  describe "a fieldset by the label of one of its fields" do
+    before do
+      create_order("REF-1", "paid", 2)
+      create_order("REF-B1", "new", 1)
+      form_page.load(id: customer.id, action: "edit", query: { labelled_orders: 1 })
+    end
+
+    it "finds it ignoring case and the required marker" do
+      expect(orders.fieldset(label: "ref-b1").field(:reference).value).to eq("REF-B1")
+      expect(orders.fieldset(label: /\AREF-1\z/).field(:quantity).value).to eq("2")
+      expect(orders).to have_fieldset(label: "REF-1")
+      expect(orders).to have_no_fieldset(label: "REF-9")
+      expect(orders.has_fieldset?(label: "REF-9", wait: 0)).to be(false)
+      expect { orders.fieldset(label: "REF-9") }.to raise_error(Capybara::ElementNotFound, /REF-9/)
+      expect { orders.fieldset(0, label: "REF-1") }.to raise_error(ArgumentError)
+      expect { orders.fieldset }.to raise_error(ArgumentError)
+    end
+
+    it "looks at the fieldset's own fields, not at a nested has_many" do
+      page.execute_script(<<~JS)
+        document.querySelector("fieldset.has_many_fields > ol").insertAdjacentHTML("beforeend",
+          '<li class="has_many_container items"><fieldset class="has_many_fields"><ol>' +
+          '<li class="string input"><label>REF-B1</label><input type="text"></li></ol></fieldset></li>');
+      JS
+      expect(orders.fieldset(label: "REF-B1").field(:reference).value).to eq("REF-B1")
+    end
+
+    it "keeps a trailing * that is not the required marker" do
+      page.execute_script(<<~JS)
+        document.querySelectorAll("fieldset.has_many_fields")[1].querySelector("li.input:not(.hidden) label[for$='_quantity']").textContent = "Warehouse*";
+      JS
+      expect(orders.fieldset(label: "Warehouse*").field(:reference).value).to eq("REF-B1")
+      expect(orders).to have_no_fieldset(label: "Warehouse")
+    end
+  end
+
   shared_examples "saved fieldsets" do
     before do
       create_order("REF-1", "paid", 2)

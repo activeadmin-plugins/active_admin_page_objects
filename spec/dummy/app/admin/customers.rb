@@ -21,6 +21,8 @@ ActiveAdmin.register Customer do
   filter :category
   filter :active
   filter :created_at
+  # `?with_tier_filter=1` adds a check_boxes filter.
+  filter :tier, as: :check_boxes, collection: Customer::TIERS, if: proc { params[:with_tier_filter] }
 
   batch_action :flag do |ids|
     redirect_to collection_path, notice: "Flagged #{ids.size} customers"
@@ -28,6 +30,11 @@ ActiveAdmin.register Customer do
 
   batch_action :archive, confirm: "Archive the selected customers?" do |ids|
     redirect_to collection_path, notice: "Archived #{ids.size} customers"
+  end
+
+  # The dummy JavaScript refuses it for fewer than two rows, without the dialog.
+  batch_action :merge, confirm: "Merge the selected customers?" do |ids|
+    redirect_to collection_path, notice: "Merged #{ids.size} customers"
   end
 
   batch_action :set_status, form: { status: Customer::STATUSES } do |ids, inputs|
@@ -135,13 +142,17 @@ ActiveAdmin.register Customer do
         f.input :channels, as: :check_boxes, collection: Customer::CHANNELS
       end
       f.input :signed_on, as: :datepicker
+      # `?with_memo=1` adds an attribute whose name starts with an underscore.
+      f.input :_memo, as: :string if params[:with_memo]
     end
     f.has_many :orders, heading: "Orders", allow_destroy: true do |o|
       # A check_boxes input first: its hidden input is named `...[tags][]`.
       o.input :tags, as: :check_boxes, collection: %w[Gift Rush] if f.object.external_id == "ORDER-TAGS"
       o.input :reference
       o.input :state, as: :select, collection: Order::STATES
-      o.input :quantity, input_html: { disabled: params[:lock_quantity].present? }
+      # `?labelled_orders=1` labels each quantity with its order's reference.
+      quantity_label = params[:labelled_orders] ? { label: o.object.reference.to_s, required: true } : {}
+      o.input :quantity, **quantity_label, input_html: { disabled: params[:lock_quantity].present? }
     end
     f.actions
   end

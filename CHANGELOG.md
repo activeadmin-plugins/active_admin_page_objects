@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.2.0 (2026-12-02)
+
+### Added
+
+- `Filters` returns a `CheckBoxesFilter` for a check_boxes filter (`filter :tier, as: :check_boxes`): `set`, `check`, `uncheck`, `options`, `checked`, and `have_checked`.
+- `Scopes#href(label)` and `#hrefs`.
+- `MainMenu#has_submenu?(*labels)` and `#has_no_submenu?`: whether an item is a parent. A parent links to "#", so `href:` cannot tell it apart.
+- `HasMany#fieldset(label:)`, `#has_fieldset?(label:)` and `#has_no_fieldset?(label:)` find a fieldset by the label of one of its own fields, ignoring case and formtastic's required marker. A nested has_many's labels do not count. This fits a has_many that labels each record's input with the record's name.
+- `have_action_item` and `have_no_action_item` on a page: `has_no_action_item?` passes on a page without the action items container, where `action_items.has_no_item?` raises.
+- `Form.object_name "name"` sets the prefix of the field names and ids, for a form named after another object.
+- `BatchActions#click(label)` clicks an action and waits for no dialog, for an app that refuses the selection, such as with an error flash.
+- `Tabs#body(label)` reads a tab's body by label, which also works under `rack_test`, where `current` is nil.
+- `ModalDialog#has_field?` and `#has_no_field?` take the filters of Capybara's `:field` selector, such as `with:`, `type:`, `disabled:` and `placeholder:`.
+
+### Fixed
+
+- `Comments#add` checks for the new comment in the reloaded page. With `Capybara.automatic_reload` off, it raised `ObsoleteNode` on the panel found before the submit.
+- `Form::Field#required?` is also true when the label holds `<abbr title="required">` and the wrapper is `optional`.
+- The form's field prefix skips a control without a key in brackets, such as a hidden `collection_selection[]` before the fields of a custom batch action form.
+- A Symbol field key keeps a leading underscore, as formtastic ids it: `field(:_memo)` finds `#customer__memo_input`. Column, row and filter keys still drop it, as ActiveAdmin's `col-` and `row-` classes do.
+
 ## 1.1.0 (2026-12-01)
 
 ### Added

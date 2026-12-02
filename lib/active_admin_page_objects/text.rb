@@ -26,6 +26,15 @@ module ActiveAdminPageObjects
       expected.is_a?(Regexp) ? expected.match?(squish(actual)) : same_text?(actual, expected)
     end
 
+    # The key formtastic writes into a field's id: a Symbol attribute such as
+    # `:_memo` as it is, since formtastic keeps the leading underscore that
+    # #slug strips; any other key as #slug gives it.
+    # @return [String]
+    def field_slug(key)
+      text = key.to_s
+      key.is_a?(Symbol) && text.match?(/\A[a-z0-9_]+\z/) ? text : slug(key)
+    end
+
     # A date as the date inputs take it: "2026-01-31" for a Date or a Time,
     # and the text of anything else.
     # @return [String]

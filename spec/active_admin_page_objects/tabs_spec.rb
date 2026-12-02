@@ -25,6 +25,23 @@ RSpec.describe ActiveAdminPageObjects::Tabs do
     expect(show.tabs.body).to have_no_text("Overview body")
   end
 
+  it "reads a tab's body by label" do
+    show.tabs.switch("Orders")
+    expect(show.tabs.body("orders")).to have_text("REF-1")
+    expect { show.tabs.body("Missing") }.to raise_error(Capybara::ElementNotFound, /Missing/)
+  end
+
+  context "without JavaScript", driver: :rack_test do
+    it "lists the tabs and reads each body by label" do
+      expect(show.tabs.labels).to eq(%w[Overview Orders])
+      expect(show.tabs).to have_tab("Orders")
+      expect(show.tabs.current).to be_nil
+      expect(show.tabs.body("Overview")).to have_text("Overview body")
+      expect(show.tabs.body("Overview")).to have_no_text("REF-1")
+      expect(show.tabs.body("Orders")).to have_text("REF-1")
+    end
+  end
+
   it "raises for a missing tab" do
     expect { show.tabs.switch("Missing") }.to raise_error(Capybara::ElementNotFound, /Missing/)
   end

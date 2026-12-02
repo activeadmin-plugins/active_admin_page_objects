@@ -77,6 +77,7 @@ module ActiveAdminPageObjects
       filter_wrappers: ".filter_form_field",
       filter_predicate: "select",
       filter_value: "input",
+      filter_choice: "fieldset.choices > label",
       filter_range_from: 'input[name*="_gteq"]',
       filter_range_to: 'input[name*="_lteq"]',
       # jQuery UI renders one datepicker for the page, at the end of <body>.
@@ -114,6 +115,8 @@ module ActiveAdminPageObjects
       # Hidden inputs and the delete checkbox of a has_many fieldset are not fields.
       form_input_wrapper: "li.input:not(.hidden):not(.has_many_delete)",
       form_input: "li#%s_%s_input",
+      form_required_marker: "label abbr[title='required']",
+      form_required_marker_abbr: "abbr[title='required']",
       form_choice: "li.choice label",
       # The hidden input of a boolean or check_boxes wrapper is not a control.
       form_control: "input:not([type=hidden]), select, textarea",

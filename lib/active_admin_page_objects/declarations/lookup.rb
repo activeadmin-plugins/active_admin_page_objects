@@ -18,7 +18,12 @@ module ActiveAdminPageObjects
 
       # @raise [ArgumentError] when names are declared and +key+ is not one of them
       def declaration_for(key)
-        Declarations.lookup(declarations, key)
+        Declarations.lookup(declarations, key, declaration_key(key))
+      end
+
+      # The key +key+ is declared under, as the declaring class normalizes it.
+      def declaration_key(key)
+        declaring_class.respond_to?(:declaration_key) ? declaring_class.declaration_key(key) : ActiveAdminPageObjects.slug(key)
       end
 
       # The `visible:` option for the declared or undeclared element +key+.

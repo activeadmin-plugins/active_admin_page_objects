@@ -39,8 +39,10 @@ module ActiveAdminPageObjects
     # @raise [Capybara::ExpectationNotMet] when the comment does not show up
     def add(text)
       find(:active_admin, :comment_input).set(text)
+      session = root_element.session
       find(:active_admin, :comment_submit).click
-      root_element.assert_selector(:css, sel(:comment_body), text: text)
+      # The submit reloads the page, so this panel's node goes stale: look in the new page.
+      session.assert_selector(:css, "#{sel(:comments)} #{sel(:comment_body)}", text: text)
     end
 
     # Deletes the comment whose body contains +text+, accepting the browser confirmation.

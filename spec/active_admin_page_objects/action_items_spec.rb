@@ -16,6 +16,14 @@ RSpec.describe ActiveAdminPageObjects::ActionItems do
       expect(index.action_items).to have_no_item("Delete Customer")
     end
 
+    it "checks for an item on the page, also without the action items container" do
+      expect(index).to have_action_item("report")
+      expect(index).to have_no_action_item("Delete Customer")
+      page.execute_script("document.getElementById('title_bar').remove()")
+      expect(index).to have_no_action_item("Report")
+      expect(index.has_action_item?("Report", wait: 0)).to be(false)
+    end
+
     it "clicks an item" do
       index.action_items.click("New Customer")
       expect(Pages::CustomerForm.new).to have_page_title(text: "New Customer")

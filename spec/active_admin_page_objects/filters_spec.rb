@@ -481,6 +481,34 @@ RSpec.describe ActiveAdminPageObjects::Filters do
     end
   end
 
+  describe ActiveAdminPageObjects::CheckBoxesFilter do
+    before do
+      Customer.find_by!(name: "Alpha").update!(tier: "Gold")
+      Customer.find_by!(name: "Beta").update!(tier: "Silver")
+      index.load(query: { with_tier_filter: 1 })
+    end
+
+    # The page object declares its filters; this one is only on the page with the query.
+    let(:lenient) { ActiveAdminPageObjects::Filters.new(index, filters.root_element) }
+
+    it "ticks choices by label and filters by them" do
+      tier = lenient.filter(:tier)
+      expect(tier).to be_an_instance_of(described_class)
+      expect(tier.label.downcase).to eq("tier")
+      expect(tier.options).to eq(%w[Bronze Silver Gold])
+      expect(tier).to have_checked
+      tier.set(%w[gold Silver])
+      expect(tier.checked).to eq(%w[Silver Gold])
+      expect(tier).to have_checked("Gold", "Silver")
+      expect(tier).to have_no_checked("Gold", wait: 0)
+      tier.uncheck("Silver")
+      filters.submit
+      expect(names).to eq(["Alpha"])
+      expect(lenient.filter(:tier)).to have_checked("Gold")
+      expect { lenient.filter(:tier).check("Platinum") }.to raise_error(Capybara::ElementNotFound, /Platinum/)
+    end
+  end
+
   describe ActiveAdminPageObjects::DateRangeFilter do
     it "sets a range from ISO strings and Date objects" do
       index.load

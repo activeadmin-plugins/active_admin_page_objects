@@ -44,10 +44,10 @@ module ActiveAdminPageObjects
     # The declaration of +key+ in +declarations+, or nil when nothing is declared.
     # @raise [ArgumentError] when keys are declared and +key+ is not one of them
     # @return [Hash, nil]
-    def self.lookup(declarations, key)
+    def self.lookup(declarations, key, normalized = ActiveAdminPageObjects.slug(key))
       return if declarations.empty?
 
-      declarations.fetch(ActiveAdminPageObjects.slug(key)) do
+      declarations.fetch(normalized) do
         raise ArgumentError, "#{key.inspect} is not declared; declared keys: #{declarations.keys.join(', ')}"
       end
     end
@@ -78,6 +78,12 @@ module ActiveAdminPageObjects
       # @return [Hash{String => Hash}] name => `{ label: }`, with `type:` for
       #   filters, fields and has_many blocks, `kind:` for fields and has_many
       #   blocks, and `visible:` when the declaration gives it
+      # The key a declared +name+ is stored under, as the page writes it.
+      # @return [String]
+      def declaration_key(name)
+        ActiveAdminPageObjects.slug(name)
+      end
+
       def declarations
         inherited = superclass.respond_to?(:declarations) ? superclass.declarations : {}
         inherited.merge(own_declarations).freeze
@@ -87,7 +93,7 @@ module ActiveAdminPageObjects
 
       def declare(name, label, visible: nil, **options)
         options[:visible] = visible unless visible.nil?
-        own_declarations[ActiveAdminPageObjects.slug(name)] = { label: label.to_s, **options }.freeze
+        own_declarations[declaration_key(name)] = { label: label.to_s, **options }.freeze
       end
 
       # Declares +name+ with its section class, for the class method +macro+.
@@ -156,7 +162,7 @@ module ActiveAdminPageObjects
     def declared_names(names)
       Array(names).map do |name|
         declaration_for(name)
-        slug(name)
+        declaration_key(name)
       end
     end
 
