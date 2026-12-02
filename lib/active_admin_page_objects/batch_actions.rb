@@ -39,6 +39,16 @@ module ActiveAdminPageObjects
       click_for_dialog(item)
     end
 
+    # Opens the menu and clicks the action labelled or named +label+, waiting
+    # for nothing: not for a dialog, nor for a page load. Use it when the app
+    # may refuse the selection, such as with an error flash instead of the
+    # action's dialog.
+    # @return [nil]
+    def click(label)
+      open_menu_item(label).click
+      nil
+    end
+
     # True when the menu has an action labelled +label+ or named +label+.
     def has_action?(label, **options)
       eventually(**options) { find_action_item(label) }

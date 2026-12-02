@@ -380,7 +380,11 @@ index.batch_actions.apply(:destroy)
 index.batch_actions.apply("Set Status Selected", status: "pending")
 expect(index.batch_actions).to have_action("Flag Selected")
 dialog = index.batch_actions.open_dialog("Set Status Selected") # unconfirmed: see Modal dialog
+index.batch_actions.click("Merge Selected") # waits for nothing
+expect(index.flashes).to have_flash(:error, "Select at least two customers to merge")
 ```
+
+`apply` and `open_dialog` wait for the dialog of an action with `confirm:` or `form:`. When the app may refuse the selection and show an error instead, use `click(label)`: it clicks the action and waits for no dialog.
 
 ### Modal dialog
 

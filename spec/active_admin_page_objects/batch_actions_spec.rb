@@ -61,6 +61,21 @@ RSpec.describe ActiveAdminPageObjects::BatchActions do
     expect { batch_actions.open_dialog("Flag Selected") }.to raise_error(ArgumentError, /opens no dialog/)
   end
 
+  it "clicks an action that the app refuses without its dialog" do
+    index.table.row(customers.first.id).select
+    expect(batch_actions.click("Merge Selected")).to be_nil
+    expect(index.flashes).to have_flash(:error, "Select at least two customers to merge")
+    expect(index).to have_no_modal_dialog
+  end
+
+  it "clicks an action whose dialog opens" do
+    batch_actions.select_all
+    batch_actions.click(:merge)
+    expect(index).to have_modal_dialog
+    index.modal_dialog.confirm
+    expect(index.flashes).to have_flash(:notice, "Merged 3 customers")
+  end
+
   it "applies the default destroy action" do
     index.table.row(customers.first.id).select
     batch_actions.apply("Delete Selected")

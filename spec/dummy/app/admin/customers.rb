@@ -32,6 +32,11 @@ ActiveAdmin.register Customer do
     redirect_to collection_path, notice: "Archived #{ids.size} customers"
   end
 
+  # The dummy JavaScript refuses it for fewer than two rows, without the dialog.
+  batch_action :merge, confirm: "Merge the selected customers?" do |ids|
+    redirect_to collection_path, notice: "Merged #{ids.size} customers"
+  end
+
   batch_action :set_status, form: { status: Customer::STATUSES } do |ids, inputs|
     redirect_to collection_path, notice: "Set #{inputs['status']} on #{ids.size} customers"
   end
