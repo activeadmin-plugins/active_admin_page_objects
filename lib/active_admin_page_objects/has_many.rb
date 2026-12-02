@@ -146,8 +146,10 @@ module ActiveAdminPageObjects
 
     # The container's own fieldsets, and their own field labels (a radio
     # group's too), so a nested has_many or a check box choice never matches.
+    # Rails' field_error_proc wraps the label of a field with an error in
+    # `div.field_with_errors`.
     OWN_FIELDSETS_XPATH = "./fieldset[contains(concat(' ', normalize-space(@class), ' '), ' has_many_fields ')]"
-    OWN_LABELS_XPATH = "./ol/li/label | ./ol/li/fieldset/legend/label"
+    OWN_LABELS_XPATH = "./ol/li/label | ./ol/li/div/label | ./ol/li/fieldset/legend/label"
     private_constant :OWN_FIELDSETS_XPATH, :OWN_LABELS_XPATH
 
     def find_labelled_fieldset(label)

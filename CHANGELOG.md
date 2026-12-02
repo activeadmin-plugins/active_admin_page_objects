@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1 (2026-12-02)
+
+### Fixed
+
+- `HasMany#fieldset(label:)` finds a fieldset after a validation error, when Rails wraps the field's label in `div.field_with_errors`.
+- `Comments#add` passes when the comments panel sits in a tab that the reload hides: it checks the new comment's text whether or not it is visible.
+
 ## 1.2.0 (2026-12-02)
 
 ### Added
