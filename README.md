@@ -25,7 +25,7 @@ end
 require "active_admin_page_objects"
 ```
 
-Runtime dependencies: `activeadmin` (>= 4.0.0.beta1, < 5.0.0.a), `site_prism` (>= 5.0, < 7) and `capybara` (>= 3.37), on Ruby 3.3 or later.
+Runtime dependencies: `activeadmin` (>= 4.0.0.beta23, < 5.0.0.a), `site_prism` (>= 5.0, < 7) and `capybara` (>= 3.37), on Ruby 3.3 or later.
 
 ### Rails 8 setup
 
