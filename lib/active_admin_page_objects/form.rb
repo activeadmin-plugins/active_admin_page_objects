@@ -140,8 +140,7 @@ module ActiveAdminPageObjects
     # @raise [ArgumentError] when has_many blocks are declared and +association+ is not one of them
     # @return [HasMany]
     def has_many(association, visible: nil)
-      declared = self.class.declarations.select { |_name, declaration| declaration[:kind] == :has_many }
-      declaration = Declarations.lookup(declared, association)
+      declaration = Declarations.lookup(declared_has_many, association, declaration_key(association))
       visibility = Declarations.visibility(declaration, visible)
       return HasMany.new(self, find(:css, sel(:has_many, association.to_s), **visibility)) unless declaration
 
@@ -201,6 +200,10 @@ module ActiveAdminPageObjects
 
     # Formtastic ids inputs `<object_name>_<attribute>_input`; the object name
     # is the prefix of the first namespaced field name.
+    def declared_has_many
+      self.class.declarations.select { |_name, declaration| declaration[:kind] == :has_many }
+    end
+
     def field_prefix
       self.class.object_name || first_control_name[/\A[^\[]+/]
     end

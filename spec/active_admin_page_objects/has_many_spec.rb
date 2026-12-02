@@ -33,6 +33,23 @@ RSpec.describe ActiveAdminPageObjects::HasMany do
       expect { orders.fieldset(0, label: "REF-1") }.to raise_error(ArgumentError)
       expect { orders.fieldset }.to raise_error(ArgumentError)
     end
+
+    it "looks at the fieldset's own fields, not at a nested has_many" do
+      page.execute_script(<<~JS)
+        document.querySelector("fieldset.has_many_fields > ol").insertAdjacentHTML("beforeend",
+          '<li class="has_many_container items"><fieldset class="has_many_fields"><ol>' +
+          '<li class="string input"><label>REF-B1</label><input type="text"></li></ol></fieldset></li>');
+      JS
+      expect(orders.fieldset(label: "REF-B1").field(:reference).value).to eq("REF-B1")
+    end
+
+    it "keeps a trailing * that is not the required marker" do
+      page.execute_script(<<~JS)
+        document.querySelectorAll("fieldset.has_many_fields")[1].querySelector("li.input:not(.hidden) label[for$='_quantity']").textContent = "Warehouse*";
+      JS
+      expect(orders.fieldset(label: "Warehouse*").field(:reference).value).to eq("REF-B1")
+      expect(orders).to have_no_fieldset(label: "Warehouse")
+    end
   end
 
   shared_examples "saved fieldsets" do

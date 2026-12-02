@@ -144,13 +144,23 @@ module ActiveAdminPageObjects
       end
     end
 
-    # Formtastic appends `<abbr>*</abbr>` to a required field's label.
+    # The container's own fieldsets, and their own field labels (a radio
+    # group's too), so a nested has_many or a check box choice never matches.
+    OWN_FIELDSETS_XPATH = "./fieldset[contains(concat(' ', normalize-space(@class), ' '), ' has_many_fields ')]"
+    OWN_LABELS_XPATH = "./ol/li/label | ./ol/li/fieldset/legend/label"
+    private_constant :OWN_FIELDSETS_XPATH, :OWN_LABELS_XPATH
+
     def find_labelled_fieldset(label)
-      all(:active_admin, :has_many_fieldset, wait: false).find do |node|
-        node.all("label", wait: false).any? do |field_label|
-          text_match?(squish(field_label.text).delete_suffix("*").strip, label)
-        end
+      all(:xpath, OWN_FIELDSETS_XPATH, wait: false).find do |node|
+        node.all(:xpath, OWN_LABELS_XPATH, wait: false).any? { |field_label| text_match?(label_text(field_label), label) }
       end
+    end
+
+    # The label text without formtastic's required marker, `<abbr title="required">*</abbr>`.
+    def label_text(field_label)
+      text = squish(field_label.text)
+      marker = field_label.first(:css, sel(:form_required_marker_abbr), minimum: 0, wait: false)
+      marker ? text.delete_suffix(squish(marker.text)).strip : text
     end
   end
 end

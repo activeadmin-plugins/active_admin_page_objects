@@ -21,8 +21,13 @@ RSpec.describe ActiveAdminPageObjects::Text do
   it "slugs keys the way ActiveAdmin writes the col- and row- classes" do
     expect(ActiveAdminPageObjects.slug("EXTERNAL ID")).to eq("external_id")
     expect(ActiveAdminPageObjects.slug(:external_id)).to eq("external_id")
-    expect(ActiveAdminPageObjects.slug(:_memo)).to eq("_memo")
-    expect(ActiveAdminPageObjects.slug("_memo")).to eq("memo")
+    expect(ActiveAdminPageObjects.slug(:_memo)).to eq("memo")
+  end
+
+  it "keeps a Symbol field key as formtastic ids it" do
+    expect(ActiveAdminPageObjects.field_slug(:_memo)).to eq("_memo")
+    expect(ActiveAdminPageObjects.field_slug("_memo")).to eq("memo")
+    expect(ActiveAdminPageObjects.field_slug("Signed up")).to eq("signed_up")
     expect(ActiveAdminPageObjects.slug("Signed up")).to eq("signed_up")
   end
 

@@ -37,6 +37,11 @@ module ActiveAdminPageObjects
     end
 
     module ClassMethods
+      # A field keeps a Symbol's leading underscore, as formtastic ids it.
+      def declaration_key(name)
+        ActiveAdminPageObjects.field_slug(name)
+      end
+
       # Declares the field +name+ with its +label+ and its section class
       # +type+. +name+ is the formtastic attribute. +visible+ is the Capybara
       # option the field is found with, e.g. `:all` for a field that may be hidden.
@@ -139,7 +144,7 @@ module ActiveAdminPageObjects
       declaration = declaration_for(name)
       raise ArgumentError, "#{name.inspect} is declared as a has_many, not as a field" if declaration&.fetch(:kind) == :has_many
 
-      slug(name)
+      field_slug(name)
     end
 
     # Checks the name before #field_prefix queries the page.
