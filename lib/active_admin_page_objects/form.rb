@@ -20,6 +20,15 @@ module ActiveAdminPageObjects
     selector_key :form
 
     class << self
+      # The form's object name, the prefix of its field names and ids, when the
+      # first named control does not tell it: `object_name "batch_action_form_inputs"`.
+      # Without an argument, returns it (nil when not set).
+      def object_name(name = nil)
+        return @object_name || (superclass.object_name if superclass.respond_to?(:object_name)) if name.nil?
+
+        @object_name = name.to_s
+      end
+
       # Declares the has_many block +name+ with its +heading+ (nil for
       # `heading: false`). The block declares the fields of each fieldset.
       # +name+ is the association. +visible+ is the Capybara option the block
@@ -64,8 +73,11 @@ module ActiveAdminPageObjects
       end
 
       # True when formtastic marks the field required. Does not wait.
+      # True when formtastic marks the wrapper `required`, or the label holds
+      # the required marker, `<abbr title="required">`, as a hand-made label can.
       def required?
-        root_element[:class].to_s.split.include?("required")
+        root_element[:class].to_s.split.include?("required") ||
+          root_element.has_css?(sel(:form_required_marker), wait: false, visible: :all)
       end
 
       # The field's first control: its input, select or textarea.
@@ -190,7 +202,7 @@ module ActiveAdminPageObjects
     # Formtastic ids inputs `<object_name>_<attribute>_input`; the object name
     # is the prefix of the first namespaced field name.
     def field_prefix
-      first_control_name[/\A[^\[]+/]
+      self.class.object_name || first_control_name[/\A[^\[]+/]
     end
 
     def exact_semantic_errors?(messages, strict_order)

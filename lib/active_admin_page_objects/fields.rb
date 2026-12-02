@@ -124,8 +124,14 @@ module ActiveAdminPageObjects
     # The `name` of the first namespaced control, which the id prefix of the
     # wrappers is built from. That control may be hidden: a hidden input, or
     # the `<select>` of a JavaScript select widget.
+    # The first name with a key in brackets, such as `customer[name]`. A
+    # `collection_selection[]` before the fields has none.
     def first_control_name
-      find("input[name*='['], select[name*='['], textarea[name*='[']", match: :first, visible: :all)[:name]
+      root_element.synchronize do
+        controls = all("input[name*='['], select[name*='['], textarea[name*='[']", visible: :all, wait: false)
+        controls.map { |control| control[:name] }.find { |name| name.match?(/\A[^\[]+\[[^\]]+\]/) } ||
+          raise(Capybara::ElementNotFound, "no named control in the form")
+      end
     end
 
     # The attribute of the field +name+, checked against the declarations when fields are declared.

@@ -116,7 +116,11 @@ page_object.action_items.click("New Customer")
 expect(page_object.action_items).to have_item("More")
 ```
 
-ActiveAdmin 3 always renders the container, so assert on its items, not on the section.
+ActiveAdmin 3 renders the container in its title bar, so assert on its items, not on the section. A custom page without the title bar has no container: `action_items` raises there. The page's `have_action_item` and `have_no_action_item` treat a missing container as no items:
+
+```ruby
+expect(page_object).to have_no_action_item("Edit Customer") # also passes without a title bar
+```
 
 A `dropdown_menu` is an item too. `dropdown(label)` returns a `DropdownMenu` (the only one when called without a label):
 
@@ -413,7 +417,7 @@ form.fill(name: "Acme", category: "Retail", active: false) # in this order
 form.submit
 ```
 
-`field(name)` returns the section typed by the formtastic input class. `fill(value)` sets the field the way its type needs. A Symbol name stays as it is, so `field(:_memo)` finds `#customer__memo_input`.
+`field(name)` returns the section typed by the formtastic input class. `fill(value)` sets the field the way its type needs. A Symbol name stays as it is, so `field(:_memo)` finds `#customer__memo_input`. The field ids and names start with the form's object name, which the gem reads from the first control named like `customer[name]`. When a form names its fields otherwise, set it on the form class: `object_name "batch_action_form_inputs"`.
 
 - `Form::StringField` for `string`, `email`, `url`, `phone`, `password`, `number` and `text`: `fill` types the value. `value`.
 - `Form::SelectField` for `select`: `fill` picks the option with that label. `options` (without the blank option) and `selected`. The `<select>` is visible: see [Hidden selects](#hidden-selects).
@@ -424,7 +428,7 @@ form.submit
 - `Form::FileField` for `file`: `fill` takes the path of the file and attaches it. A JavaScript driver needs an absolute path.
 - `Form::Field` for any other class: `fill` types text, picks a select option or ticks a checkbox, by what the wrapper holds.
 
-Every field also has `errors`, `disabled?`, `enabled?`, `required?` and `input`, the field's first control, and `choose(option)` for a select or a radio button. `force_fill(text)` sets a text control's value with JavaScript, past its `maxlength`, so a spec reaches the server's own check.
+Every field also has `errors`, `disabled?`, `enabled?`, `required?` and `input`, the field's first control, and `choose(option)` for a select or a radio button. `required?` is true when formtastic marks the wrapper `required`, or when the label holds `<abbr title="required">`. `force_fill(text)` sets a text control's value with JavaScript, past its `maxlength`, so a spec reaches the server's own check.
 
 ```ruby
 form.field(:status).options # => ["active", "pending", "closed"]
