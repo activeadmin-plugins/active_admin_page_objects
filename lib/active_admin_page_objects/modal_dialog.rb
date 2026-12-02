@@ -4,6 +4,8 @@ module ActiveAdminPageObjects
   # The modal dialog ActiveAdmin opens for batch actions that ask to confirm or
   # for input. Needs a JavaScript driver. Reached with `page.modal_dialog`.
   class ModalDialog < Section
+    include SelectControl
+
     selector_key :modal_dialog
 
     # The dialog title text.
@@ -12,12 +14,16 @@ module ActiveAdminPageObjects
       find(:active_admin, :modal_dialog_title).text.strip
     end
 
-    # Sets the field named +name+: types into an input, or picks the option
-    # labelled +with+ in a select.
+    # Sets the field named +name+: types into an input, picks the option
+    # labelled +with+ in a select, or types a date (a Date or an ISO string)
+    # into a datepicker input. A select goes through SelectControl, so a
+    # select widget module drives it here too.
     def fill(name, with:)
       field = find(:active_admin, :modal_dialog_form).find(:css, field_selector(name))
       if field.tag_name == "select"
-        field.select(with.to_s)
+        choose_option(field.find(:xpath, ".."), with.to_s)
+      elsif class_names(field).include?("datepicker")
+        type_date(field, iso_date(with))
       else
         field.set(with)
       end

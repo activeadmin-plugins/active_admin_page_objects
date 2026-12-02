@@ -37,6 +37,7 @@ module ActiveAdminPageObjects
       flash_alert: ".flash.flash_alert",
       flash_error: ".flash.flash_error",
       flash_warning: ".flash.flash_warning",
+      flash_of_type: ".flash.flash_%s",
 
       main_menu: "#header #tabs",
       main_menu_selected: "li.current",

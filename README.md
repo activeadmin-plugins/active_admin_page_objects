@@ -131,7 +131,7 @@ expect(more).to have_item("Report")
 
 ### Flashes
 
-ActiveAdmin 3 renders the `notice`, `alert`, `error` and `warning` types. It renders the container on every page, so assert on the content: `have_no_flash` works without flashes.
+ActiveAdmin 3 renders the `notice`, `alert`, `error` and `warning` types, and any other key an app puts in `flash`, such as `flash[:ok_message]`, as `.flash.flash_ok_message`: `have_flash(:ok_message)` finds it. It renders the container on every page, so assert on the content: `have_no_flash` works without flashes.
 
 ```ruby
 expect(page_object.flashes).to have_flash(:notice, "Customer was successfully created.")
@@ -192,6 +192,7 @@ table.sort_by(:name) # one click
 table.sort_by(:name, :asc) # clicks until the column is sorted that way
 table.sorted_by # => ["name", :asc], or nil
 expect(table).to have_sortable_column(:name)
+expect(table).to have_no_sortable_column(:category)
 ```
 
 The first click on an unsorted column sorts descending.
@@ -306,7 +307,7 @@ expect(filters.filter(:active)).to have_value(true)
 expect(filters.filter(:created_at)).to have_range("2026-01-01", "2026-01-31")
 ```
 
-`DateRangeFilter` types the dates into the two inputs. It does not use the jQuery UI datepicker, and closes it before it returns, so the picker never covers the **Filter** button. `set` takes Date objects or ISO strings; `nil` or `""` clears that end.
+`DateRangeFilter` types the dates into the two inputs. It does not use the jQuery UI datepicker: it closes the picker through jQuery UI and waits until it is hidden, so the picker never covers the **Filter** button. `set` takes Date objects or ISO strings; `nil` or `""` clears that end.
 
 Declare one filter directly when a page uses it often:
 
@@ -373,6 +374,7 @@ index.batch_actions.select_all
 index.batch_actions.apply(:destroy)
 index.batch_actions.apply("Set Status Selected", status: "pending")
 expect(index.batch_actions).to have_action("Flag Selected")
+dialog = index.batch_actions.open_dialog("Set Status Selected") # unconfirmed: see Modal dialog
 ```
 
 ### Modal dialog
@@ -382,11 +384,13 @@ expect(index.batch_actions).to have_action("Flag Selected")
 ```ruby
 dialog = index.modal_dialog
 dialog.title # => "Are you sure you want to do this?"
-dialog.fill("status", with: "pending") # input or select, by field name
+dialog.fill("status", with: "pending") # input, select or datepicker, by field name
 expect(dialog).to have_field("status")
 dialog.confirm # or dialog.cancel
 expect(index).to have_no_modal_dialog
 ```
+
+A select goes through `SelectControl`, so a select widget module drives it in the dialog too. A datepicker input takes a Date or an ISO string, and the dialog stays open.
 
 ### Form
 
@@ -415,6 +419,9 @@ Every field also has `errors`, `disabled?`, `enabled?`, `required?` and `input`,
 ```ruby
 form.field(:status).options # => ["active", "pending", "closed"]
 form.field(:status).selected # => "pending", or nil for the blank option
+expect(form.field(:status)).to have_selected("pending")
+form.field(:roles).selected_options # => ["Admin", "Support"], a multiple select
+expect(form.field(:roles)).to have_selected("Support", "Admin") # exactly these, in any order
 expect(form.field(:active)).to be_checked
 form.field(:tier).selected # => "Gold", the chosen radio button
 form.field(:channels).fill(%w[Email Post])
@@ -475,6 +482,7 @@ expect(orders.fieldset(0)).to have_exact_field_errors(quantity: "must be greater
 orders.remove(2) # a new fieldset: its remove link
 orders.remove(0) # a saved one: ticks its delete checkbox
 expect(orders.fieldset(0)).to be_marked_for_destroy
+expect(orders.fieldset(0)).to have_no_remove # no remove link and no delete checkbox
 ```
 
 Declare the block on the form to declare the fields of its fieldsets: see [Declared has_many blocks](#declared-has_many-blocks).

@@ -5,6 +5,12 @@
 ### Added
 
 - `SelectFilter#select_option` and `Form::SelectField#fill` take `search:`, the text a select widget types when it differs from the option label. It reaches `SelectControl#choose_option` only when given, so a widget module that defines `choose_option(scope, label)` keeps working; the native `<select>` ignores it.
+- Flashes of any type: `have_flash(:ok_message)` finds an app's `flash[:ok_message]`, rendered as `.flash.flash_ok_message`. A type that is not a non-empty Symbol or String still raises `ArgumentError`.
+- `BatchActions#open_dialog(label)` opens the dialog of an action with `confirm:` or `form:` and returns it without confirming.
+- `ModalDialog#fill` picks a select through `SelectControl#choose_option`, so a select widget module drives dialog selects too, and types a date into a datepicker input.
+- `Table#has_no_sortable_column?`; `has_sortable_column?` takes `wait:` and the other Capybara options.
+- `HasMany::Fieldset#has_remove?` and `#has_no_remove?`: whether the fieldset has a remove link or a delete checkbox.
+- `Form::SelectField#selected_options`, `#has_selected?(*labels)` and `#has_no_selected?(*labels)`, for single and multiple selects.
 - `Table#footer`, `has_footer?` and `has_no_footer?`: the `<tfoot>` row, such as the totals row of activeadmin_table_footer. `table.footer.cell(:balance)` and `have_cell` read its cells by column key, as on a body row.
 
 - `StringFilter` and `NumericFilter` drive a filter whose key holds its predicate, such as `filter :uuid_eq`: ActiveAdmin renders a bare input without a predicate select.
@@ -16,7 +22,7 @@
 
 ### Fixed
 
-- `DateRangeFilter#set` and `Form::DatePickerField#fill` wait until the jQuery UI datepicker is hidden. Its fade-out used to leave it over the **Filter** button, so the next click could hit the picker.
+- `DateRangeFilter#set` and `Form::DatePickerField#fill` close the jQuery UI datepicker through jQuery UI and wait until it is hidden. Its fade-out used to leave it over the **Filter** button, so the next click could hit the picker. Escape is sent only as a fallback without jQuery UI, and only while the picker shows: an Escape after it closed would close an enclosing modal dialog.
 
 ## 1.0.0 (2026-11-24)
 

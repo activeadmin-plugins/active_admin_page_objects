@@ -157,12 +157,15 @@ RSpec.describe ActiveAdminPageObjects::HasMany do
     it "removes a new fieldset with its remove link" do
       orders.add
       expect(orders).to have_fieldsets(count: 3)
+      expect(orders.fieldset(2)).to have_remove
       orders.remove(2)
       expect(orders).to have_fieldsets(count: 2)
     end
 
     it "raises when a fieldset has neither a remove link nor a delete checkbox" do
+      expect(orders.fieldset(0)).to have_remove
       page.execute_script("document.querySelectorAll('li.has_many_delete').forEach((node) => node.remove())")
+      expect(orders.fieldset(0)).to have_no_remove
       expect { orders.remove(0) }.to raise_error(ArgumentError, /no remove link and no delete checkbox/)
       expect(orders).to have_fieldsets(count: 2)
     end

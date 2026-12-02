@@ -17,13 +17,39 @@ module ActiveAdminPageObjects
         option_texts(option_nodes)
       end
 
-      # The text of the selected option, or nil when the blank option is selected.
+      # The text of the selected option, or nil when the blank option is
+      # selected. A multiple select: the first one; see #selected_options.
       # @return [String, nil]
       def selected
-        option_texts(option_nodes.select(&:selected?)).first
+        selected_options.first
+      end
+
+      # The texts of the selected options, for a multiple select.
+      # @return [Array<String>]
+      def selected_options
+        option_texts(option_nodes.select(&:selected?))
+      end
+
+      # True when exactly +labels+ are selected, in any order: one label for a
+      # single select, several for a multiple select.
+      # @raise [ArgumentError] when no labels are given
+      def has_selected?(*labels)
+        selected_option?(root_element, selection(labels))
+      end
+
+      # Waits until the selected options are no longer +labels+.
+      # @raise [ArgumentError] when no labels are given
+      def has_no_selected?(*labels)
+        not_selected_option?(root_element, selection(labels))
       end
 
       private
+
+      def selection(labels)
+        raise ArgumentError, "no option labels given" if labels.empty?
+
+        labels.size == 1 ? labels.first : labels
+      end
 
       def option_nodes
         native_select(root_element).all("option", visible: :all, wait: false)

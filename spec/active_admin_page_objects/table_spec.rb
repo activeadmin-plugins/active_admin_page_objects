@@ -152,6 +152,9 @@ RSpec.describe ActiveAdminPageObjects::Table do
       expect(table).to have_sortable_column(:name)
       expect(table).to have_sortable_column("Created")
       Capybara.using_wait_time(0) { expect(table.has_sortable_column?(:category)).to be(false) }
+      expect(table).to have_no_sortable_column(:category)
+      expect(table.has_no_sortable_column?(:name, wait: 0)).to be(false)
+      expect(table.has_sortable_column?(:category, wait: 0)).to be(false)
     end
 
     it "sorts by clicking a header" do

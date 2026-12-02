@@ -27,6 +27,19 @@ RSpec.describe ActiveAdminPageObjects::ModalDialog do
     expect(index.flashes).to have_flash(:notice, "Set pending on 3 customers")
   end
 
+  # Typing twice reaches a closed picker: an Escape then would close the dialog.
+  it "types a date and keeps the dialog open" do
+    open_batch_action("Schedule Selected")
+    dialog.fill("on", with: Date.new(2026, 1, 15))
+    dialog.fill("on", with: "2026-02-01")
+
+    expect(index).to have_modal_dialog(wait: 0)
+    expect(page).to have_no_css("#ui-datepicker-div", visible: true, wait: 0)
+    dialog.confirm
+
+    expect(index.flashes).to have_flash(:notice, "Scheduled 3 customers on 2026-02-01")
+  end
+
   it "closes on cancel without running the action" do
     open_batch_action("Set Status Selected")
     expect(dialog.title).to eq("Are you sure you want to do this?")

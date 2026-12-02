@@ -170,8 +170,13 @@ module ActiveAdminPageObjects
     end
 
     # True when column +key+ has a sort link.
-    def has_sortable_column?(key)
-      has_css?(sel(:table_sortable_header, slug(key)), **visibility_of(key))
+    def has_sortable_column?(key, **options)
+      has_css?(sel(:table_sortable_header, slug(key)), **visibility_of(key), **options)
+    end
+
+    # Waits until column +key+ has no sort link.
+    def has_no_sortable_column?(key, **options)
+      has_no_css?(sel(:table_sortable_header, slug(key)), **visibility_of(key), **options)
     end
 
     private

@@ -51,6 +51,16 @@ RSpec.describe ActiveAdminPageObjects::BatchActions do
     expect(index.flashes).to have_flash(:notice, "Set pending on 3 customers")
   end
 
+  it "opens the dialog of an action without confirming it" do
+    batch_actions.select_all
+    dialog = batch_actions.open_dialog("Set Status Selected")
+    expect(dialog.title).to eq("Are you sure you want to do this?")
+    expect(dialog).to have_field("status")
+    dialog.cancel
+    expect(index.flashes).to have_no_flash(:notice)
+    expect { batch_actions.open_dialog("Flag Selected") }.to raise_error(ArgumentError, /opens no dialog/)
+  end
+
   it "applies the default destroy action" do
     index.table.row(customers.first.id).select
     batch_actions.apply("Delete Selected")

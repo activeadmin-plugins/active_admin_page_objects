@@ -37,12 +37,28 @@ module ActiveAdminPageObjects
         end
       end
 
+      # True when the fieldset has what #remove uses: the remove link of a
+      # new record or the delete checkbox of a saved one.
+      def has_remove?(**options)
+        has_css?(remove_selector, **options)
+      end
+
+      # Waits until the fieldset has neither, as for a saved record of a
+      # has_many without `allow_destroy`.
+      def has_no_remove?(**options)
+        has_no_css?(remove_selector, **options)
+      end
+
       # True when the delete checkbox of a saved record is ticked.
       def marked_for_destroy?
         has_css?(sel(:has_many_delete), wait: false) && find(:active_admin, :has_many_delete).checked?
       end
 
       private
+
+      def remove_selector
+        "#{sel(:has_many_remove)}, #{sel(:has_many_delete)}"
+      end
 
       # Formtastic ids a field `<name with [] turned into _>`, so the prefix of
       # `customer[orders_attributes][0][reference]` is `customer_orders_attributes_0`.

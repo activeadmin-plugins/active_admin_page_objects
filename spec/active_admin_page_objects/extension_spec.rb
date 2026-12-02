@@ -93,6 +93,20 @@ RSpec.describe "Extending sections" do
       ChooseOptionSpy.chosen.clear
     end
 
+    it "drives a modal dialog select through SelectControl" do
+      ChooseOptionSpy.active = true
+      create_customers(2)
+      index = Pages::CustomerIndex.new
+      index.load
+      index.batch_actions.select_all
+      index.batch_actions.apply("Set Status Selected", status: "pending")
+      expect(ChooseOptionSpy.chosen).to eq([["pending", {}]])
+      expect(index.flashes).to have_flash(:notice, "Set pending on 2 customers")
+    ensure
+      ChooseOptionSpy.active = false
+      ChooseOptionSpy.chosen.clear
+    end
+
     it "registers a selector for a key ActiveAdmin 3 lacks" do
       ActiveAdminPageObjects.register_selectors(dark_mode_toggle: "#site_title")
       dashboard = Pages::Dashboard.new

@@ -20,13 +20,23 @@ module ActiveAdminPageObjects
     # dialog by field name (`status: "pending"` picks the option of a select,
     # or types into an input) and clicks OK.
     def apply(label, inputs = {})
-      button = find(:active_admin, :batch_actions_button)
-      # The button toggles the menu, so leave an open menu open.
-      button.click unless has_css?(sel(:batch_actions_menu), wait: false)
-      item = action_item(label)
-      opens_dialog = !item[:"data-confirm"].to_s.empty?
-      item.click
-      confirm_dialog(inputs) if opens_dialog
+      item = open_menu_item(label)
+      return item.click if item[:"data-confirm"].to_s.empty?
+
+      dialog = click_for_dialog(item)
+      inputs.each { |name, value| dialog.fill(name, with: value) }
+      dialog.confirm
+    end
+
+    # Opens the menu, clicks the action labelled or named +label+ and returns
+    # its modal dialog, unconfirmed, to check or fill it.
+    # @raise [ArgumentError] when the action has no `confirm:` or `form:`
+    # @return [ModalDialog]
+    def open_dialog(label)
+      item = open_menu_item(label)
+      raise ArgumentError, "batch action #{label.inspect} opens no dialog" if item[:"data-confirm"].to_s.empty?
+
+      click_for_dialog(item)
     end
 
     # True when the menu has an action labelled +label+ or named +label+.
@@ -41,11 +51,17 @@ module ActiveAdminPageObjects
 
     private
 
+    # The button toggles the menu, so leave an open menu open.
+    def open_menu_item(label)
+      button = find(:active_admin, :batch_actions_button)
+      button.click unless has_css?(sel(:batch_actions_menu), wait: false)
+      action_item(label)
+    end
+
     # The dialog is appended to <body>, outside this section.
-    def confirm_dialog(inputs)
-      dialog = ModalDialog.new(self, capybara_session.find(:active_admin, :modal_dialog))
-      inputs.each { |name, value| dialog.fill(name, with: value) }
-      dialog.confirm
+    def click_for_dialog(item)
+      item.click
+      ModalDialog.new(self, capybara_session.find(:active_admin, :modal_dialog))
     end
 
     def action_items

@@ -34,6 +34,10 @@ ActiveAdmin.register Customer do
     redirect_to collection_path, notice: "Set #{inputs['status']} on #{ids.size} customers"
   end
 
+  batch_action :schedule, form: { on: :datepicker } do |ids, inputs|
+    redirect_to collection_path, notice: "Scheduled #{ids.size} customers on #{inputs['on']}"
+  end
+
   action_item :report, only: :index do
     link_to "Report", report_admin_customers_path, class: "action-item-button"
   end
@@ -61,6 +65,7 @@ ActiveAdmin.register Customer do
   collection_action :report do
     flash[:alert] = "Report is not ready"
     flash[:error] = "Report failed"
+    flash[:ok_message] = "Report queued"
     redirect_to collection_path
   end
 
@@ -123,7 +128,12 @@ ActiveAdmin.register Customer do
       f.input :phone, as: :phone
       f.input :password, as: :password
       f.input :tier, as: :radio, collection: Customer::TIERS
-      f.input :channels, as: :check_boxes, collection: Customer::CHANNELS
+      # `?channels_select=1` renders channels as a multiple select.
+      if params[:channels_select]
+        f.input :channels, as: :select, collection: Customer::CHANNELS, multiple: true
+      else
+        f.input :channels, as: :check_boxes, collection: Customer::CHANNELS
+      end
       f.input :signed_on, as: :datepicker
     end
     f.has_many :orders, heading: "Orders", allow_destroy: true do |o|

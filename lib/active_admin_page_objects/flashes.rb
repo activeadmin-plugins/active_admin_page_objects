@@ -6,10 +6,12 @@ module ActiveAdminPageObjects
   class Flashes < Section
     selector_key :flashes
 
+    # The types with a selector of their own, `flash_<type>`. Any other type,
+    # such as an app's `flash[:ok_message]`, matches `.flash.flash_<type>`.
     TYPES = %i[notice alert error warning].freeze
 
     # True when a flash of +type+ contains +text+.
-    # @raise [ArgumentError] when +type+ is not one of TYPES
+    # @raise [ArgumentError] when +type+ is not a non-empty Symbol or String
     def has_flash?(type, text = nil, **options)
       has_css?(flash_selector(type), **given(text: text), **options)
     end
@@ -29,11 +31,12 @@ module ActiveAdminPageObjects
     private
 
     def flash_selector(type)
-      unless type.respond_to?(:to_sym) && TYPES.include?(type.to_sym)
-        raise ArgumentError, "flash type must be one of #{TYPES.inspect}, got #{type.inspect}"
+      unless (type.is_a?(Symbol) || type.is_a?(String)) && !type.empty?
+        raise ArgumentError, "flash type must be a non-empty Symbol or String, got #{type.inspect}"
       end
 
-      sel(:"flash_#{type}")
+      key = :"flash_#{type}"
+      Selectors::MAP.key?(key) ? sel(key) : sel(:flash_of_type, type)
     end
   end
 end
