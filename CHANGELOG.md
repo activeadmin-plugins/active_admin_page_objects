@@ -22,7 +22,7 @@
 
 ### Fixed
 
-- `DateRangeFilter#set` and `Form::DatePickerField#fill` close the jQuery UI datepicker through jQuery UI and wait until it is hidden. Its fade-out used to leave it over the **Filter** button, so the next click could hit the picker. Escape is sent only as a fallback without jQuery UI, and only while the picker shows: an Escape after it closed would close an enclosing modal dialog.
+- `DateRangeFilter#set` and `Form::DatePickerField#fill` close the jQuery UI datepicker through jQuery UI, blur the input, and wait until the picker is hidden and no longer animating, whatever `Capybara.ignore_hidden_elements` says. Its fade-out used to leave it over the **Filter** button, so the next click could hit the picker. Escape is sent only as a fallback without jQuery UI, and only while the picker shows: an Escape after it closed would close an enclosing modal dialog.
 
 ## 1.0.0 (2026-11-24)
 

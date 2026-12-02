@@ -48,26 +48,48 @@ module ActiveAdminPageObjects
       link[:href].to_s
     end
 
-    # True when jQuery UI was there to hide the datepicker.
+    # Hides the datepicker and blurs its input, so no later focus event of the
+    # typing reopens it. True when jQuery UI was there to do it.
     HIDE_DATEPICKER = <<~JS
       (function() {
         var $ = window.jQuery;
         if (!$ || !$.datepicker) return false;
         $.datepicker._hideDatepicker();
+        var active = document.activeElement;
+        if (active && $(active).hasClass("hasDatepicker")) active.blur();
         return true;
       })()
     JS
-    private_constant :HIDE_DATEPICKER
+
+    # True while jQuery shows the datepicker or runs one of its animations.
+    DATEPICKER_BUSY = <<~JS
+      (function() {
+        var $ = window.jQuery;
+        if (!$) return false;
+        var picker = $("#ui-datepicker-div");
+        return picker.is(":visible") || picker.is(":animated");
+      })()
+    JS
+    private_constant :HIDE_DATEPICKER, :DATEPICKER_BUSY
 
     # Types +text+ into a date input. jQuery UI opens the datepicker when the
     # input gets focus, over the controls below. Its fade-out keeps it there
-    # for a moment after it closes, so wait until it is hidden.
+    # for a moment after it closes, so wait until it is hidden. jQuery UI
+    # keeps the hidden node, so the lookups ask for a visible one whatever
+    # `Capybara.ignore_hidden_elements` says.
     def type_date(input, text)
       input.set(text)
       return unless class_names(input).include?("hasDatepicker")
 
       close_datepicker(input.session)
-      input.session.document.assert_no_selector(:active_admin, :datepicker)
+      wait_until_datepicker_closed(input.session)
+    end
+
+    def wait_until_datepicker_closed(session)
+      session.document.assert_no_selector(:active_admin, :datepicker, visible: true)
+      session.document.synchronize do
+        raise Capybara::ExpectationNotMet, "the datepicker is still open" if session.evaluate_script(DATEPICKER_BUSY)
+      end
     end
 
     # Closes the picker through jQuery UI. Escape is the fallback, sent only
@@ -76,7 +98,7 @@ module ActiveAdminPageObjects
     def close_datepicker(session)
       return if session.evaluate_script(HIDE_DATEPICKER)
 
-      picker = session.document.first(:active_admin, :datepicker, minimum: 0, wait: false)
+      picker = session.document.first(:active_admin, :datepicker, visible: true, minimum: 0, wait: false)
       session.send_keys(:escape) if picker
     end
 

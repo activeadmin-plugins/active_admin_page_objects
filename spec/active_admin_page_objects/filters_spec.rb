@@ -509,6 +509,16 @@ RSpec.describe ActiveAdminPageObjects::Filters do
       expect(page).to have_no_css("#ui-datepicker-div", visible: true, wait: 0)
     end
 
+    # jQuery UI hides the picker and keeps the node, which such a suite finds.
+    it "closes the datepicker when the suite finds hidden elements" do
+      index.load
+      Capybara.ignore_hidden_elements = false
+      filters.filter(:created_at).set("2026-02-01", "2026-04-01")
+      expect(page).to have_no_css("#ui-datepicker-div", visible: true, wait: 0)
+    ensure
+      Capybara.ignore_hidden_elements = true
+    end
+
     it "leaves an open end" do
       index.load
       filters.filter(:created_at).set("2026-02-01")
