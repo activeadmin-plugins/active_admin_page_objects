@@ -24,6 +24,8 @@ ActiveAdmin.register Document do
       para "Two routes."
     end
     active_admin_comments_for(resource)
+    # `?hide_comments=1` hides the comments panel, as a closed tab would.
+    script "document.getElementById('active-admin-comments-form').hidden = true;".html_safe if params[:hide_comments]
   end
 
   form do |f|

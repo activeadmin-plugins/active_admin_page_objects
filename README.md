@@ -254,6 +254,8 @@ show.comments.delete("Called the customer") # accepts the browser confirm
 
 The base `form` selector leaves the comment form out.
 
+`add` submits the comment, then checks that it shows on the reloaded page. A theme that can hide the comments panel, such as in a tab that the reload closes, overrides the private `reveal_comments(panel)` to show it again. `add` calls it with the panel node until the comment shows, so the override must do nothing when the panel is already shown. The gem's own `reveal_comments` does nothing.
+
 ### Filters
 
 `filter(key)` returns the section typed by the filter input: `StringFilter`, `NumericFilter`, `SelectFilter`, `BooleanFilter`, `DateRangeFilter` or `CheckBoxesFilter`. The key is the one given to `filter :key`; the section wraps `#q_<key>_input`. Filters that [declare their filters](#declared-labels) take the declared name. A filter whose key holds its predicate, such as `filter :uuid_eq`, has a bare input and no predicate select: `fill_in(with:)` and `have_value` work, and a `predicate:` raises.

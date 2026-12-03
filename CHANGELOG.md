@@ -19,6 +19,7 @@
 
 ### Fixed
 
+- `Comments#add` checks for the new comment in the reloaded page, on visible elements only. With `Capybara.automatic_reload` off, it used to raise `ObsoleteNode` on the panel found before the submit. A theme that can hide the panel overrides the private `Comments#reveal_comments(panel)` to show it again: an extension point that does nothing in the gem.
 - `Form::Field#required?` is also true when the label holds `<abbr title="required">` and the wrapper is `optional`.
 - The form's field prefix skips a control without a key in brackets, such as a hidden `collection_selection[]` before the fields of a custom batch action form.
 - A Symbol field key keeps a leading underscore, as formtastic ids it: `field(:_memo)` finds `#customer__memo_input`. Column, row and filter keys still drop it, as ActiveAdmin's `data-column` and `data-row` do.
