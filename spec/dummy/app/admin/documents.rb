@@ -6,7 +6,7 @@
 ActiveAdmin.register Document do
   menu false
   config.comments = true
-  permit_params :name, :attachment, :state, :kind, :code, :archived
+  permit_params :name, :attachment, :state, :kind, :code, :archived, attachment: []
 
   filter :name
 
@@ -29,7 +29,8 @@ ActiveAdmin.register Document do
   form do |f|
     f.inputs do
       f.input :name
-      f.input :attachment, as: :file
+      # `?multiple_files=1` takes several files in one input.
+      f.input :attachment, as: :file, input_html: { multiple: params[:multiple_files].present? }
       f.input :code, input_html: { disabled: true }
       f.input :state, as: :select, collection: Document::STATES, input_html: { disabled: true }
       f.input :kind, as: :radio, collection: Document::KINDS, input_html: { disabled: true }

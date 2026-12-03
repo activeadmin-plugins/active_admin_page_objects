@@ -14,6 +14,12 @@ ActiveAdmin.register_page "Dashboard" do
     panel "Stats" do
       para "Nothing yet."
     end
+    # Status tags straight in a panel body, outside an attributes table.
+    panel "Health" do
+      status_tag "active"
+      status_tag true
+      status_tag "pending", label: "Waiting"
+    end
     panel "Overview" do
       panel "Inner stats" do
         para "Nested."

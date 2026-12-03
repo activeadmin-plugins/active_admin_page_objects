@@ -179,6 +179,16 @@ row.status_tags(:flags).map(&:label)
 expect(show.attributes_table).to have_status_tag(:active, status: true) # true is "yes", false is "no"
 ```
 
+A panel finds the status tags in its body, without a key. The label, `status:` and `type:` work as above, and `count:` counts the tags.
+
+```ruby
+health = show.panel("Health")
+health.status_tags.map(&:label) # => ["Active", "Waiting"]
+expect(health).to have_status_tag("Waiting", status: :pending)
+expect(health).to have_status_tag(count: 2)
+expect(health).to have_no_status_tag(status: :failed)
+```
+
 ### Attributes table
 
 Rows are keyed by the `row :foo` symbol, or by the label parameterized with `_`. As in the index table, a String `text:` or `exact_text:` ignores case.
@@ -342,7 +352,7 @@ form.submit
 - `Form::RadioField` for `radio`: `fill` picks the radio button with that label. `options` and `selected`.
 - `Form::CheckBoxesField` for `check_boxes`: `fill` takes an array of labels, ticks them and unticks the others. `check(*labels)`, `uncheck(*labels)` and `checked`.
 - `Form::DatePickerField` for `date_picker`, a native `<input type="date">`: `fill` takes a Date or a string such as `"2026-01-31"`.
-- `Form::FileField` for `file`: `fill` takes the path of the file and attaches it. A JavaScript driver needs an absolute path.
+- `Form::FileField` for `file`: `fill` takes the path of the file and attaches it, or an Array of paths for a `multiple` input. A JavaScript driver needs absolute paths.
 - `Form::Field` for any other class: `fill` types text, picks a select option or ticks a checkbox, by what the wrapper holds.
 
 Every field also has `errors`, `disabled?`, `enabled?`, `required?` and `input`, the field's first control, and `choose(option)` for a select or a radio button. `force_fill(text)` sets a text control's value with JavaScript, past its `maxlength`, so a spec reaches the server's own check.

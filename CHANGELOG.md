@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Panel#status_tags`, `#has_status_tag?(label = nil, status:, type:)` and `#has_no_status_tag?` find the status tags in a panel body, without a cell key. `count:` counts them.
+- `Form::FileField#fill` takes an Array of paths for a `multiple` file input.
+
 ## 2.0.0.beta1
 
 ### Added

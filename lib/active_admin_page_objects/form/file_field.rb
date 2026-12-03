@@ -2,13 +2,15 @@
 
 module ActiveAdminPageObjects
   class Form
-    # A file field. `fill` attaches a file by its path.
+    # A file field. `fill` attaches a file by its path, or several files to a
+    # `multiple` input.
     class FileField < Field
-      # Attaches the file at +path+: a String or a Pathname. JavaScript
-      # drivers need an absolute path.
-      # @raise [Capybara::FileNotFound] when the path has no file
-      def fill(path)
-        root_element.attach_file(path.to_s)
+      # Attaches the file at +paths+: a String or a Pathname, or an Array of
+      # them for a `multiple` input. JavaScript drivers need absolute paths.
+      # @raise [Capybara::FileNotFound] when a path has no file
+      def fill(paths)
+        # rack_test refuses an Array for an input without `multiple`.
+        root_element.attach_file(paths.is_a?(Array) ? paths.map(&:to_s) : paths.to_s)
       end
     end
   end

@@ -94,7 +94,7 @@ module Pages
   end
 
   class DocumentForm < ActiveAdminPageObjects::Page
-    set_url "/admin/documents{/id}{/action}"
+    set_url "/admin/documents{/id}{/action}{?query*}"
 
     section :form, ActiveAdminPageObjects::Form do
       field :name, "Name", ActiveAdminPageObjects::Form::StringField
