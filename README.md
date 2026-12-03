@@ -347,7 +347,7 @@ form.fill(name: "Acme", category: "Retail", active: false) # in this order
 form.submit
 ```
 
-`field(name)` returns the section typed by the formtastic input class. `fill(value)` sets the field the way its type needs.
+`field(name)` returns the section typed by the formtastic input class. `fill(value)` sets the field the way its type needs. A Symbol name stays as it is, so `field(:_memo)` finds `#customer__memo_input`. The field ids and names start with the form's object name, which the gem reads from the first control named like `customer[name]`. When a form names its fields otherwise, set it on the form class: `object_name "batch_action_form_inputs"`.
 
 - `Form::StringField` for `string`, `email`, `url`, `phone`, `password`, `number` and `text`: `fill` types the value. `value`.
 - `Form::SelectField` for `select`: `fill` picks the option with that label. `options` (without the blank option) and `selected`. The `<select>` is visible: see [Hidden selects](#hidden-selects).
@@ -358,7 +358,7 @@ form.submit
 - `Form::FileField` for `file`: `fill` takes the path of the file and attaches it, or an Array of paths for a `multiple` input. A JavaScript driver needs absolute paths.
 - `Form::Field` for any other class: `fill` types text, picks a select option or ticks a checkbox, by what the wrapper holds.
 
-Every field also has `errors`, `disabled?`, `enabled?`, `required?` and `input`, the field's first control, and `choose(option)` for a select or a radio button. `force_fill(text)` sets a text control's value with JavaScript, past its `maxlength`, so a spec reaches the server's own check.
+Every field also has `errors`, `disabled?`, `enabled?`, `required?` and `input`, the field's first control, and `choose(option)` for a select or a radio button. `required?` is true when formtastic marks the wrapper `required`, or when the label holds `<abbr title="required">`. `force_fill(text)` sets a text control's value with JavaScript, past its `maxlength`, so a spec reaches the server's own check.
 
 ```ruby
 form.field(:status).options # => ["active", "pending", "closed"]

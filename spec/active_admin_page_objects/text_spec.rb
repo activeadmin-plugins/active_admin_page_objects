@@ -37,7 +37,14 @@ RSpec.describe ActiveAdminPageObjects::Text do
   it "slugs keys the way ActiveAdmin writes data-column" do
     expect(ActiveAdminPageObjects.slug("EXTERNAL ID")).to eq("external_id")
     expect(ActiveAdminPageObjects.slug(:external_id)).to eq("external_id")
+    expect(ActiveAdminPageObjects.slug(:_memo)).to eq("memo")
     expect(ActiveAdminPageObjects.slug("Signed up")).to eq("signed_up")
+  end
+
+  it "keeps a Symbol field key as formtastic ids it" do
+    expect(ActiveAdminPageObjects.field_slug(:_memo)).to eq("_memo")
+    expect(ActiveAdminPageObjects.field_slug("_memo")).to eq("memo")
+    expect(ActiveAdminPageObjects.field_slug("Signed up")).to eq("signed_up")
   end
 
   it "slugs a key whose text has no parameterize, as without ActiveSupport" do

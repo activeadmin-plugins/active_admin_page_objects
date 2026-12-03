@@ -98,6 +98,8 @@ ActiveAdmin.register Customer do
         f.input :channels, as: :check_boxes, collection: Customer::CHANNELS
       end
       f.input :signed_on, as: :date_picker
+      # `?with_memo=1` adds an attribute whose name starts with an underscore.
+      f.input :_memo, as: :string if params[:with_memo]
     end
     f.actions
   end

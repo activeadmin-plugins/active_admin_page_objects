@@ -10,6 +10,13 @@
 - `HasMany::Fieldset#has_remove?` and `#has_no_remove?`: whether the fieldset has a remove link or a delete checkbox.
 - `Form::SelectField#selected_options`, `#has_selected?(*labels)` and `#has_no_selected?(*labels)`, for single and multiple selects.
 - `Table#footer`, `has_footer?` and `has_no_footer?`: the `<tfoot>` row, such as the totals row of activeadmin_table_footer. `table.footer.cell(:balance)` and `have_cell` read its cells by column key, as on a body row.
+- `Form.object_name "name"` sets the prefix of the field names and ids, for a form named after another object.
+
+### Fixed
+
+- `Form::Field#required?` is also true when the label holds `<abbr title="required">` and the wrapper is `optional`.
+- The form's field prefix skips a control without a key in brackets, such as a hidden `collection_selection[]` before the fields of a custom batch action form.
+- A Symbol field key keeps a leading underscore, as formtastic ids it: `field(:_memo)` finds `#customer__memo_input`. Column, row and filter keys still drop it, as ActiveAdmin's `data-column` and `data-row` do.
 
 ## 2.0.0.beta1
 

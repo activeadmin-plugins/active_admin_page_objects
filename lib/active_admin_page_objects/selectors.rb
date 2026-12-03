@@ -98,6 +98,8 @@ module ActiveAdminPageObjects
       has_many_remove: "a.has-many-remove",
       has_many_delete: "li.has-many-delete input[type=checkbox]",
       form_input: "li#%s_%s_input",
+      form_required_marker: "label abbr[title='required']",
+      form_required_marker_abbr: "abbr[title='required']",
       form_choice: "li.choice label",
       # The hidden input of a boolean or check_boxes wrapper is not a control.
       form_control: "input:not([type=hidden]), select, textarea",

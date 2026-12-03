@@ -213,6 +213,15 @@ RSpec.describe ActiveAdminPageObjects::Form do
       expect(reserved).to have_declared_fields(only: :name)
     end
 
+    it "reaches a field whose attribute starts with an underscore" do
+      form_page.load(action: "new", query: { with_memo: 1 })
+      lenient = described_class.new(form_page, form.root_element)
+      lenient.field(:_memo).fill("Call back")
+      expect(lenient.field(:_memo).value).to eq("Call back")
+      declared = Class.new(described_class) { field :_memo, "Memo", ActiveAdminPageObjects::Form::StringField }
+      expect(declared.new(form_page, form.root_element)).to have_declared_fields
+    end
+
     it "takes any key without declarations" do
       form_page.load(action: "new")
       lenient = described_class.new(form_page, form.root_element)
@@ -334,6 +343,43 @@ RSpec.describe ActiveAdminPageObjects::Form do
     expect(form.field(:email)).not_to be_required
     expect(form.field(:notes).input.tag_name).to eq("textarea")
     expect(form.field(:status).input.tag_name).to eq("select")
+  end
+
+  it "tells a field required by its label's marker alone" do
+    refund = Class.new(ActiveAdminPageObjects::Page) do
+      set_url "/admin/orders/combined_refund"
+      section :form, ActiveAdminPageObjects::Form
+    end.new
+    refund.load
+    expect(refund.form.field(:note).root_element[:class]).to include("optional")
+    expect(refund.form.field(:note)).to be_required
+  end
+
+  describe "a form named after another object" do
+    let(:refund) do
+      Class.new(ActiveAdminPageObjects::Page) do
+        set_url "/admin/orders/combined_refund{?query*}"
+        section :form, ActiveAdminPageObjects::Form
+      end.new
+    end
+
+    before { refund.load(query: { ids: "11,12" }) }
+
+    it "takes the prefix from the first name with a key, past collection_selection[]" do
+      expect(refund.form.field(:description)).to be_required
+      refund.form.field(:description).fill("Overcharge")
+      refund.form.submit
+      expect(Pages::OrderIndex.new.flashes).to have_flash(:notice, "Refund Overcharge for 2 orders")
+    end
+
+    it "takes the object name the form class sets" do
+      named = Class.new(ActiveAdminPageObjects::Form) { object_name "batch_action_form_inputs" }
+      expect(named.object_name).to eq("batch_action_form_inputs")
+      expect(Class.new(named).object_name).to eq("batch_action_form_inputs")
+      expect(ActiveAdminPageObjects::Form.object_name).to be_nil
+      named.new(refund, refund.form.root_element).field(:note).fill("Late")
+      expect(refund.form.field(:note).value).to eq("Late")
+    end
   end
 
   it "sets a value past maxlength with JavaScript" do

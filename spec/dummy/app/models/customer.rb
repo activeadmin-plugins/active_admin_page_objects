@@ -9,7 +9,7 @@ class Customer < ActiveRecord::Base
   has_many :orders, dependent: :destroy
 
   serialize :channels, type: Array, coder: JSON
-  attr_accessor :password
+  attr_accessor :password, :_memo
 
   validates :name, presence: true
   validates :email, format: { with: /\A[^@\s]+@[^@\s]+\z/ }

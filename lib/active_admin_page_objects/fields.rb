@@ -37,6 +37,11 @@ module ActiveAdminPageObjects
     end
 
     module ClassMethods
+      # A field keeps a Symbol's leading underscore, as formtastic ids it.
+      def declaration_key(name)
+        ActiveAdminPageObjects.field_slug(name)
+      end
+
       # Declares the field +name+ with its +label+ and its section class
       # +type+. +name+ is the formtastic attribute. +visible+ is the Capybara
       # option the field is found with, e.g. `:all` for a field that may be hidden.
@@ -122,10 +127,15 @@ module ActiveAdminPageObjects
     end
 
     # The `name` of the first namespaced control, which the id prefix of the
-    # wrappers is built from. That control may be hidden: a hidden input, or
-    # the `<select>` of a JavaScript select widget.
+    # wrappers is built from: the first name with a key in brackets, such as
+    # `customer[name]`, past a `collection_selection[]`. That control may be
+    # hidden: a hidden input, or the `<select>` of a JavaScript select widget.
     def first_control_name
-      find("input[name*='['], select[name*='['], textarea[name*='[']", match: :first, visible: :all)[:name]
+      root_element.synchronize do
+        controls = all("input[name*='['], select[name*='['], textarea[name*='[']", visible: :all, wait: false)
+        controls.map { |control| control[:name] }.find { |name| name.match?(/\A[^\[]+\[[^\]]+\]/) } ||
+          raise(Capybara::ElementNotFound, "no named control in the form")
+      end
     end
 
     # The attribute of the field +name+, checked against the declarations when fields are declared.
@@ -133,7 +143,7 @@ module ActiveAdminPageObjects
       declaration = declaration_for(name)
       raise ArgumentError, "#{name.inspect} is declared as a has_many, not as a field" if declaration&.fetch(:kind) == :has_many
 
-      slug(name)
+      field_slug(name)
     end
 
     # Checks the name before #field_prefix queries the page.
