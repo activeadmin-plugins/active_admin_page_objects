@@ -6,7 +6,7 @@
 ActiveAdmin.register Document do
   menu false
   config.comments = true
-  permit_params :name, :attachment, :state, :kind, :code, :archived
+  permit_params :name, :attachment, :state, :kind, :code, :archived, attachment: []
 
   filter :name
 
@@ -24,12 +24,15 @@ ActiveAdmin.register Document do
       para "Two routes."
     end
     active_admin_comments_for(resource)
+    # `?hide_comments=1` hides the comments panel, as a closed tab would.
+    script "document.getElementById('active-admin-comments-form').hidden = true;".html_safe if params[:hide_comments]
   end
 
   form do |f|
     f.inputs do
       f.input :name
-      f.input :attachment, as: :file
+      # `?multiple_files=1` takes several files in one input.
+      f.input :attachment, as: :file, input_html: { multiple: params[:multiple_files].present? }
       f.input :code, input_html: { disabled: true }
       f.input :state, as: :select, collection: Document::STATES, input_html: { disabled: true }
       f.input :kind, as: :radio, collection: Document::KINDS, input_html: { disabled: true }

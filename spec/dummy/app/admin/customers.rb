@@ -19,6 +19,8 @@ ActiveAdmin.register Customer do
   filter :category
   filter :active
   filter :created_at
+  # `?with_tier_filter=1` adds a check_boxes filter.
+  filter :tier, as: :check_boxes, collection: Customer::TIERS, if: proc { params[:with_tier_filter] }
 
   batch_action :flag do |ids|
     redirect_to collection_path, notice: "Flagged #{ids.size} customers"
@@ -41,11 +43,13 @@ ActiveAdmin.register Customer do
   index do
     selectable_column
     id_column
-    column :name
+    # `?with_totals=1` adds the activeadmin_table_footer totals row.
+    totals = params[:with_totals].present?
+    column :name, **(totals ? { footer: "Total" } : {})
     column :email
     column :external_id
     column(:status) { |customer| status_tag customer.status }
-    column :balance
+    column :balance, **(totals ? { footer: :sum } : {})
     column :active
     column :category
     column "Created", :created_at
@@ -89,8 +93,15 @@ ActiveAdmin.register Customer do
       f.input :phone, as: :phone
       f.input :password, as: :password
       f.input :tier, as: :radio, collection: Customer::TIERS
-      f.input :channels, as: :check_boxes, collection: Customer::CHANNELS
+      # `?channels_select=1` renders channels as a multiple select.
+      if params[:channels_select]
+        f.input :channels, as: :select, collection: Customer::CHANNELS, multiple: true
+      else
+        f.input :channels, as: :check_boxes, collection: Customer::CHANNELS
+      end
       f.input :signed_on, as: :date_picker
+      # `?with_memo=1` adds an attribute whose name starts with an underscore.
+      f.input :_memo, as: :string if params[:with_memo]
     end
     f.actions
   end

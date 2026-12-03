@@ -99,6 +99,12 @@ expect(page_object.action_items).to have_item("Report")
 
 `dropdown` raises `ActiveAdminPageObjects::RemovedInActiveAdmin4`: ActiveAdmin 4 has no action-item dropdown.
 
+A custom page may have no action items container, and `action_items` raises there. The page's `have_action_item` and `have_no_action_item` treat a missing container as no items:
+
+```ruby
+expect(page_object).to have_no_action_item("Edit Customer") # also passes without the container
+```
+
 ### Flashes
 
 ActiveAdmin 4 renders the `notice`, `alert` and `error` types.
@@ -147,7 +153,10 @@ expect(table).to have_row(customer.id) # by record id
 expect(table).to have_no_row(deleted.id)
 table.row_with(:server, "10.0.0.1:7080") # by a cell's whole text; a Regexp matches part of it
 expect(table).to have_row_with(:status, "Failed")
+expect(table.footer).to have_cell(:balance, exact_text: "30.0") # the <tfoot> row
 ```
+
+`table.footer` is the `<tfoot>` row, such as the totals row that activeadmin_table_footer renders. It reads cells by column key, as a body row does, and `have_footer` and `have_no_footer` check that it is there.
 
 `have_cell`, `have_row` and their `have_no_` forms ignore case when `text:` or `exact_text:` is a String, so a value the theme uppercases in CSS still matches. A Regexp is passed to Capybara unchanged.
 
@@ -177,6 +186,16 @@ expect(row).to have_no_status_tag(:status, status: :failed)
 row.status_tag(:status).status # => "pending"
 row.status_tags(:flags).map(&:label)
 expect(show.attributes_table).to have_status_tag(:active, status: true) # true is "yes", false is "no"
+```
+
+A panel finds the status tags in its body, without a key. The label, `status:` and `type:` work as above, and `count:` counts the tags.
+
+```ruby
+health = show.panel("Health")
+health.status_tags.map(&:label) # => ["Active", "Waiting"]
+expect(health).to have_status_tag("Waiting", status: :pending)
+expect(health).to have_status_tag(count: 2)
+expect(health).to have_no_status_tag(status: :failed)
 ```
 
 ### Attributes table
@@ -235,9 +254,11 @@ show.comments.delete("Called the customer") # accepts the browser confirm
 
 The base `form` selector leaves the comment form out.
 
+`add` submits the comment, then checks that it shows on the reloaded page. A theme that can hide the comments panel, such as in a tab that the reload closes, overrides the private `reveal_comments(panel)` to show it again. `add` calls it with the panel node until the comment shows, so the override must do nothing when the panel is already shown. The gem's own `reveal_comments` does nothing.
+
 ### Filters
 
-`filter(key)` returns the section typed by the filter input: `StringFilter`, `NumericFilter`, `SelectFilter`, `BooleanFilter` or `DateRangeFilter`. The key is the one given to `filter :key`; the section wraps `#q_<key>_input`. Filters that [declare their filters](#declared-labels) take the declared name. A filter whose key holds its predicate, such as `filter :uuid_eq`, has a bare input and no predicate select: `fill_in(with:)` and `have_value` work, and a `predicate:` raises.
+`filter(key)` returns the section typed by the filter input: `StringFilter`, `NumericFilter`, `SelectFilter`, `BooleanFilter`, `DateRangeFilter` or `CheckBoxesFilter`. The key is the one given to `filter :key`; the section wraps `#q_<key>_input`. Filters that [declare their filters](#declared-labels) take the declared name. A filter whose key holds its predicate, such as `filter :uuid_eq`, has a bare input and no predicate select: `fill_in(with:)` and `have_value` work, and a `predicate:` raises.
 
 ```ruby
 filters = index.filters
@@ -253,6 +274,8 @@ expect(filters.filter(:name)).to have_value("Acme", predicate: "Equals")
 expect(filters.filter(:status)).to have_selected("Active")
 expect(filters.filter(:active)).to have_value(true)
 expect(filters.filter(:created_at)).to have_range("2026-01-01", "2026-01-31")
+filters.filter(:tier).set(%w[Gold Silver]) # check_boxes: ticks these, unticks the rest
+expect(filters.filter(:tier)).to have_checked("Gold", "Silver")
 ```
 
 `DateRangeFilter#set` takes Date objects or ISO strings; `nil` or `""` clears that end.
@@ -283,6 +306,8 @@ index.scopes.labels # => ["All", "Active"]
 index.scopes.select("Active")
 expect(index.scopes).to have_selected("Active")
 index.scopes.count("Active") # => 12, or nil without a count
+index.scopes.href("Active") # => "/admin/customers?scope=active"
+index.scopes.hrefs # => {"All" => "/admin/customers?scope=all", "Active" => "..."}
 ```
 
 ### Pagination
@@ -295,6 +320,17 @@ index.pagination.next_page
 index.pagination.previous_page
 expect(index.pagination).to have_current_page(2)
 index.pagination.current_page # => 2
+```
+
+`PaginationInfo` reads the line beside the links, which ActiveAdmin renders on a single page too. It reads the numbers from the bold parts of the line, so a translated line works.
+
+```ruby
+section :pagination_info, ActiveAdminPageObjects::PaginationInfo
+
+index.pagination_info.text # => "Showing 1-5 of 12"
+index.pagination_info.range # => 1..5; 1..2 for "Showing all 2"
+index.pagination_info.total # => 12; nil with `pagination_total: false`
+expect(index.pagination_info).to have_total(12)
 ```
 
 ### Download links
@@ -321,11 +357,16 @@ index.table.row(customer.id).select
 index.batch_actions.select_all
 index.batch_actions.apply(:destroy)
 expect(index.batch_actions).to have_action("Flag Selected")
+accept_confirm { index.batch_actions.click(:archive) } # waits for nothing, accepts no confirmation
 ```
+
+When the app may refuse the selection and show an error instead, or the spec handles the confirmation itself, use `click(label)`: it opens the menu, clicks the action, and returns.
 
 ### Form
 
 Fields are named by attribute, as in `f.input :email`. A form that [declares its fields](#declared-labels) takes the declared names.
+
+The default `form` section finds the page's formtastic form, leaving the comment form out. When the page has another formtastic form, such as in a custom sidebar section, declare the form's own root: `section :form, ActiveAdminPageObjects::Form, "#edit_customer"`.
 
 ```ruby
 form = form_page.form # section :form, ActiveAdminPageObjects::Form
@@ -334,7 +375,7 @@ form.fill(name: "Acme", category: "Retail", active: false) # in this order
 form.submit
 ```
 
-`field(name)` returns the section typed by the formtastic input class. `fill(value)` sets the field the way its type needs.
+`field(name)` returns the section typed by the formtastic input class. `fill(value)` sets the field the way its type needs. A Symbol name stays as it is, so `field(:_memo)` finds `#customer__memo_input`. The field ids and names start with the form's object name, which the gem reads from the first control named like `customer[name]`. When a form names its fields otherwise, set it on the form class: `object_name "batch_action_form_inputs"`.
 
 - `Form::StringField` for `string`, `email`, `url`, `phone`, `password`, `number` and `text`: `fill` types the value. `value`.
 - `Form::SelectField` for `select`: `fill` picks the option with that label. `options` (without the blank option) and `selected`. The `<select>` is visible: see [Hidden selects](#hidden-selects).
@@ -342,14 +383,17 @@ form.submit
 - `Form::RadioField` for `radio`: `fill` picks the radio button with that label. `options` and `selected`.
 - `Form::CheckBoxesField` for `check_boxes`: `fill` takes an array of labels, ticks them and unticks the others. `check(*labels)`, `uncheck(*labels)` and `checked`.
 - `Form::DatePickerField` for `date_picker`, a native `<input type="date">`: `fill` takes a Date or a string such as `"2026-01-31"`.
-- `Form::FileField` for `file`: `fill` takes the path of the file and attaches it. A JavaScript driver needs an absolute path.
+- `Form::FileField` for `file`: `fill` takes the path of the file and attaches it, or an Array of paths for a `multiple` input. A JavaScript driver needs absolute paths.
 - `Form::Field` for any other class: `fill` types text, picks a select option or ticks a checkbox, by what the wrapper holds.
 
-Every field also has `errors`, `disabled?`, `enabled?`, `required?` and `input`, the field's first control, and `choose(option)` for a select or a radio button. `force_fill(text)` sets a text control's value with JavaScript, past its `maxlength`, so a spec reaches the server's own check.
+Every field also has `errors`, `disabled?`, `enabled?`, `required?` and `input`, the field's first control, and `choose(option)` for a select or a radio button. `required?` is true when formtastic marks the wrapper `required`, or when the label holds `<abbr title="required">`. `force_fill(text)` sets a text control's value with JavaScript, past its `maxlength`, so a spec reaches the server's own check.
 
 ```ruby
 form.field(:status).options # => ["active", "pending", "closed"]
 form.field(:status).selected # => "pending", or nil for the blank option
+expect(form.field(:status)).to have_selected("pending")
+form.field(:roles).selected_options # => ["Admin", "Support"], a multiple select
+expect(form.field(:roles)).to have_selected("Support", "Admin") # exactly these, in any order
 expect(form.field(:active)).to be_checked
 form.field(:tier).selected # => "Gold", the chosen radio button
 form.field(:channels).fill(%w[Email Post])
@@ -388,8 +432,11 @@ items.heading # => "Line Items"
 items.count # number of fieldsets
 items.add.fill(sku: "SKU-1") # clicks the add link
 items.fieldset(0).field(:sku).value
+items.fieldset(label: "Kyiv") # the fieldset with a field labelled "Kyiv", without the required "*"
+expect(items).to have_fieldset(label: "Kyiv")
 items.remove(0) # the remove link of a new fieldset, the delete checkbox of a saved one
 items.fieldset(0).marked_for_destroy?
+expect(items.fieldset(0)).to have_no_remove # no remove link and no delete checkbox
 expect(items).to have_fieldsets(count: 2)
 ```
 
@@ -407,6 +454,7 @@ form.field(:email).errors # => ["is invalid"]
 
 expect(form).to have_semantic_errors("Name is reserved") # every message is shown; ignores case
 expect(form).to have_semantic_errors(/can't be blank/) # a Regexp matches part of a message
+expect(form).to have_semantic_errors(/can't be blank/, count: 2) # exactly 2 errors match
 expect(form).to have_exact_semantic_errors("Name is reserved", "Balance is negative")
 expect(form).to have_exact_semantic_errors("Name is reserved", "Balance is negative", strict_order: true)
 form.semantic_errors # => ["Name is reserved", "Balance is negative"]
@@ -784,15 +832,15 @@ The field class is a subclass of `ActiveAdminPageObjects::Form::Field` and the f
 
 ### Select widgets
 
-`ActiveAdminPageObjects::SelectControl` drives a visible native `<select>` for `SelectFilter` and `Form::Field`. For a widget on some selects, declare your own class: see [Hidden selects](#hidden-selects). A gem that renders a JavaScript select widget for every select prepends a module into `SelectControl` instead. It overrides the private methods `choose_option(scope, label)`, `option_offered?(scope, label)`, `control_disabled?(scope)` and `chosen_item?(scope, label)`, and `native_select_visibility` for the methods that still read the hidden `<select>`:
+`ActiveAdminPageObjects::SelectControl` drives a visible native `<select>` for `SelectFilter` and `Form::Field`. For a widget on some selects, declare your own class: see [Hidden selects](#hidden-selects). A gem that renders a JavaScript select widget for every select prepends a module into `SelectControl` instead. It overrides the private methods `choose_option(scope, label, search: nil)`, `option_offered?(scope, label)`, `control_disabled?(scope)` and `chosen_item?(scope, label)`, and `native_select_visibility` for the methods that still read the hidden `<select>`:
 
 ```ruby
 module MyWidget
   module SelectControl
     private
 
-    def choose_option(scope, label)
-      # open the widget and click the option
+    def choose_option(scope, label, search: nil)
+      # open the widget, type search || label, and click the option
     end
 
     def native_select_visibility
@@ -802,6 +850,8 @@ module MyWidget
 end
 ActiveAdminPageObjects::SelectControl.prepend(MyWidget::SelectControl)
 ```
+
+`select_option` and `fill` take `search:`, the text a widget types when it differs from the option label: `filters.filter(:city).select_option("Kyiv (Kyiv Oblast)", search: "Kyiv")`. They pass it to `choose_option` only when a spec gives it, and the native `<select>` ignores it.
 
 ## Themes and plugins
 

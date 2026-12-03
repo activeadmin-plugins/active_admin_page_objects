@@ -11,6 +11,13 @@ ActiveAdmin.register Order do
   filter :customer
   filter :state, as: :select, collection: Order::STATES
 
+  collection_action :combined_refund, method: %i[get post] do
+    if request.post?
+      description = params.dig(:batch_action_form_inputs, :description)
+      redirect_to collection_path, notice: "Refund #{description} for #{params[:collection_selection]&.size.to_i} orders"
+    end
+  end
+
   index do
     id_column
     column :reference
@@ -32,7 +39,10 @@ ActiveAdmin.register Order do
       item.input :tags, as: :check_boxes, collection: %w[Gift Rush] if f.object.reference == "LINE-TAGS"
       item.input :sku
       item.input :kind, as: :select, collection: LineItem::KINDS
-      item.input :quantity
+      # An order with reference "LABELLED-ITEMS" labels each quantity with its
+      # line item's sku, also on the form re-rendered with errors.
+      quantity_label = f.object.reference == "LABELLED-ITEMS" ? { label: item.object.sku.to_s, required: true } : {}
+      item.input :quantity, **quantity_label
     end
     f.actions
   end

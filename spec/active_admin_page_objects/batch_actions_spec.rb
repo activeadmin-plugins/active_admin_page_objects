@@ -37,6 +37,30 @@ RSpec.describe ActiveAdminPageObjects::BatchActions do
     expect(index.flashes).to have_flash(:notice, "Archived 3 customers")
   end
 
+  it "clicks an action that the app refuses, waiting for nothing" do
+    index.table.row(customers.first.id).select
+    # An app may check the selection before ActiveAdmin submits the form.
+    page.execute_script(<<~JS)
+      document.addEventListener("click", function (event) {
+        if (!event.target.closest('[data-batch-action-item][data-action="flag"]')) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        document.body.insertAdjacentHTML("beforeend", '<p id="refused">Select at least two customers</p>');
+      }, true);
+    JS
+    expect(batch_actions.click("Flag Selected")).to be_nil
+    expect(page).to have_css("#refused")
+    expect(page).to have_no_text("Flagged")
+  end
+
+  it "clicks an action and leaves its confirmation to the spec" do
+    batch_actions.select_all
+    dismiss_confirm { batch_actions.click(:archive) }
+    expect(page).to have_no_text("Archived")
+    accept_confirm { batch_actions.click(:archive) }
+    expect(index.flashes).to have_flash(:notice, "Archived 3 customers")
+  end
+
   it "applies the default destroy action" do
     index.table.row(customers.first.id).select
     batch_actions.apply("Delete Selected")

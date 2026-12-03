@@ -34,6 +34,7 @@ module ActiveAdminPageObjects
       table_header: "thead th",
       table_column_header: 'thead th[data-column="%s"]',
       table_row: "tbody > tr",
+      table_footer: "tfoot > tr",
       table_row_by_id: 'tbody > tr[id$="_%s"]',
       table_cell: 'td[data-column="%s"]',
       table_row_checkbox: "input.batch-actions-resource-selection",
@@ -62,6 +63,7 @@ module ActiveAdminPageObjects
       filter_wrappers: ".filters-form-field",
       filter_predicate: "select[data-search-methods]",
       filter_value: ".filters-form-input-group > input",
+      filter_choice: "fieldset.choices > label",
       filter_range_from: 'input[name$="_gteq]"]',
       filter_range_to: 'input[name$="_lteq]"]',
       filters_footer: ".filters-form-buttons",
@@ -76,6 +78,7 @@ module ActiveAdminPageObjects
       pagination: "nav[data-test-pagination]",
       pagination_current: "a.bg-blue-500",
       pagination_next: 'a[rel="next"]:has(.sr-only)',
+      pagination_info: ".pagination-information",
       pagination_previous: 'a[rel="prev"]:has(.sr-only)',
 
       download_links: ".paginated-collection-footer > div:has(> a)",
@@ -97,6 +100,8 @@ module ActiveAdminPageObjects
       has_many_remove: "a.has-many-remove",
       has_many_delete: "li.has-many-delete input[type=checkbox]",
       form_input: "li#%s_%s_input",
+      form_required_marker: "label abbr[title='required']",
+      form_required_marker_abbr: "abbr[title='required']",
       form_choice: "li.choice label",
       # The hidden input of a boolean or check_boxes wrapper is not a control.
       form_control: "input:not([type=hidden]), select, textarea",

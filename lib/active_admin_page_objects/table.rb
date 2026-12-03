@@ -40,15 +40,9 @@ module ActiveAdminPageObjects
       end
     end
 
-    # One `<tr>` of the table body.
-    class Row < Section
+    # A `<tr>` whose cells are read by column key.
+    class BaseRow < Section
       include Declarations::Lookup
-
-      # The record id from the row's `id="<resource>_<id>"`.
-      # @return [String]
-      def record_id
-        root_element[:id].to_s.split("_").last
-      end
 
       # The `<td>` of column +key+ (`:external_id` or `"External ID"`). A
       # hidden cell is found with `visible: :all`.
@@ -68,11 +62,6 @@ module ActiveAdminPageObjects
         has_no_css?(cell_selector(key), **visibility_of(key), **case_insensitive_text(options))
       end
 
-      # Ticks the row's batch-action checkbox.
-      def select
-        find(:active_admin, :table_row_checkbox).check
-      end
-
       private
 
       # The columns are declared on the table the row belongs to.
@@ -86,7 +75,26 @@ module ActiveAdminPageObjects
       end
     end
 
+    # One `<tr>` of the table body.
+    class Row < BaseRow
+      # The record id from the row's `id="<resource>_<id>"`.
+      # @return [String]
+      def record_id
+        root_element[:id].to_s.split("_").last
+      end
+
+      # Ticks the row's batch-action checkbox.
+      def select
+        find(:active_admin, :table_row_checkbox).check
+      end
+    end
+
+    # The `<tfoot>` row, such as the totals row of activeadmin_table_footer.
+    # Its cells are read by column key, as in a body row.
+    class Footer < BaseRow; end
+
     sections :rows, Row, :active_admin, :table_row
+    section :footer, Footer, :active_admin, :table_footer
 
     # The row of the record with +record_id+.
     # @raise [ArgumentError] when +record_id+ is not an Integer or a non-empty String

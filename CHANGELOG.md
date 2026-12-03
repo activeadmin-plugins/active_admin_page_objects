@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Panel#status_tags`, `#has_status_tag?(label = nil, status:, type:)` and `#has_no_status_tag?` find the status tags in a panel body, without a cell key. `count:` counts them.
+- `Form::FileField#fill` takes an Array of paths for a `multiple` file input.
+- `SelectFilter#select_option` and `Form::SelectField#fill` take `search:`, the text a select widget types when it differs from the option label. It reaches `SelectControl#choose_option` only when given, so a widget module that defines `choose_option(scope, label)` keeps working; the native `<select>` ignores it.
+- `HasMany::Fieldset#has_remove?` and `#has_no_remove?`: whether the fieldset has a remove link or a delete checkbox.
+- `Form::SelectField#selected_options`, `#has_selected?(*labels)` and `#has_no_selected?(*labels)`, for single and multiple selects.
+- `Table#footer`, `has_footer?` and `has_no_footer?`: the `<tfoot>` row, such as the totals row of activeadmin_table_footer. `table.footer.cell(:balance)` and `have_cell` read its cells by column key, as on a body row.
+- `Filters` returns a `CheckBoxesFilter` for a check_boxes filter (`filter :tier, as: :check_boxes`): `set`, `check`, `uncheck`, `options`, `checked`, and `have_checked`.
+- `Scopes#href(label)` and `#hrefs`.
+- `HasMany#fieldset(label:)`, `#has_fieldset?(label:)` and `#has_no_fieldset?(label:)` find a fieldset by the label of one of its own fields, ignoring case and formtastic's required marker, also after a validation error wraps the label in `div.field_with_errors`. A nested has_many's labels do not count.
+- `have_action_item` and `have_no_action_item` on a page: `has_no_action_item?` passes on a page without the action items container, where `action_items.has_no_item?` raises.
+- `BatchActions#click(label)` clicks an action without accepting its confirmation or waiting, for an app that refuses the selection or a spec that handles the confirmation.
+- `PaginationInfo` reads the "Showing 1-5 of 12" line: `text`, `range`, `total`, `has_total?` and `has_no_total?`. ActiveAdmin renders it on a single page too, where there is no `Pagination`.
+- `have_semantic_errors(message, count: n)` and `have_no_semantic_errors` count the base errors that match one String or Regexp.
+- `Form.object_name "name"` sets the prefix of the field names and ids, for a form named after another object.
+
+### Fixed
+
+- `Comments#add` checks for the new comment in the reloaded page, on visible elements only. With `Capybara.automatic_reload` off, it used to raise `ObsoleteNode` on the panel found before the submit. A theme that can hide the panel overrides the private `Comments#reveal_comments(panel)` to show it again: an extension point that does nothing in the gem.
+- `Form::Field#required?` is also true when the label holds `<abbr title="required">` and the wrapper is `optional`.
+- The form's field prefix skips a control without a key in brackets, such as a hidden `collection_selection[]` before the fields of a custom batch action form.
+- A Symbol field key keeps a leading underscore, as formtastic ids it: `field(:_memo)` finds `#customer__memo_input`. Column, row and filter keys still drop it, as ActiveAdmin's `data-column` and `data-row` do.
+
 ## 2.0.0.beta1
 
 ### Added

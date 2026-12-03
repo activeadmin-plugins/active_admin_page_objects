@@ -20,6 +20,15 @@ module ActiveAdminPageObjects
     selector_key :form
 
     class << self
+      # The form's object name, the prefix of its field names and ids, when the
+      # first named control does not tell it: `object_name "batch_action_form_inputs"`.
+      # Without an argument, returns it (nil when not set).
+      def object_name(name = nil)
+        return @object_name || (superclass.object_name if superclass.respond_to?(:object_name)) if name.nil?
+
+        @object_name = name.to_s
+      end
+
       # Declares the has_many block +name+ with its +heading+ (nil for
       # `heading: false`). The block declares the fields of each fieldset.
       # +name+ is the association. +visible+ is the Capybara option the block
@@ -63,9 +72,12 @@ module ActiveAdminPageObjects
         end
       end
 
-      # True when formtastic marks the field required. Does not wait.
+      # True when formtastic marks the wrapper `required`, or the label holds
+      # the required marker, `<abbr title="required">`, as a hand-made label
+      # can. Does not wait.
       def required?
-        root_element[:class].to_s.split.include?("required")
+        root_element[:class].to_s.split.include?("required") ||
+          root_element.has_css?(sel(:form_required_marker), wait: false, visible: :all)
       end
 
       # The field's first control: its input, select or textarea.
@@ -128,8 +140,7 @@ module ActiveAdminPageObjects
     # @raise [ArgumentError] when has_many blocks are declared and +association+ is not one of them
     # @return [HasMany]
     def has_many(association, visible: nil)
-      declared = self.class.declarations.select { |_name, declaration| declaration[:kind] == :has_many }
-      declaration = Declarations.lookup(declared, association)
+      declaration = Declarations.lookup(declared_has_many, association, declaration_key(association))
       visibility = Declarations.visibility(declaration, visible)
       return HasMany.new(self, find(:css, sel(:has_many, association.to_s), **visibility)) unless declaration
 
@@ -138,8 +149,12 @@ module ActiveAdminPageObjects
 
     # True when the base-error list shows every one of +messages+ (or any
     # error when none are given). A String matches a whole error; a Regexp
-    # matches part of one: `/can't be blank/`.
-    def has_semantic_errors?(*messages, **options)
+    # matches part of one: `/can't be blank/`. With +count+, exactly that many
+    # errors match the one message given.
+    # @raise [ArgumentError] when +count+ is given with other than one message
+    def has_semantic_errors?(*messages, count: nil, **options)
+      return eventually(**options) { semantic_error_count(messages, count) == count } if count
+
       eventually(**options) do
         errors = semantic_errors
         messages.empty? ? errors.any? : messages.all? { |m| errors.any? { |e| text_match?(e, m) } }
@@ -147,7 +162,12 @@ module ActiveAdminPageObjects
     end
 
     # Waits until the base-error list shows none of +messages+ (or no errors).
-    def has_no_semantic_errors?(*messages, **options)
+    # With +count+, waits until the number of errors matching the one message
+    # given is not +count+.
+    # @raise [ArgumentError] as #has_semantic_errors? does
+    def has_no_semantic_errors?(*messages, count: nil, **options)
+      return eventually(**options) { semantic_error_count(messages, count) != count } if count
+
       eventually(**options) do
         errors = semantic_errors
         messages.empty? ? errors.empty? : messages.none? { |m| errors.any? { |e| text_match?(e, m) } }
@@ -187,10 +207,20 @@ module ActiveAdminPageObjects
 
     private
 
-    # Formtastic ids inputs `<object_name>_<attribute>_input`; the object name
-    # is the prefix of the first namespaced field name.
+    def semantic_error_count(messages, count)
+      raise ArgumentError, "count: #{count} takes one message, got #{messages.size}" unless messages.size == 1
+
+      semantic_errors.count { |error| text_match?(error, messages.first) }
+    end
+
+    def declared_has_many
+      self.class.declarations.select { |_name, declaration| declaration[:kind] == :has_many }
+    end
+
+    # Formtastic ids inputs `<object_name>_<attribute>_input`. The object name
+    # is the one the class sets, or the prefix of the first namespaced field name.
     def field_prefix
-      first_control_name[/\A[^\[]+/]
+      self.class.object_name || first_control_name[/\A[^\[]+/]
     end
 
     def exact_semantic_errors?(messages, strict_order)

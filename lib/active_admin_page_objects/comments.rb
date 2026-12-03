@@ -41,8 +41,13 @@ module ActiveAdminPageObjects
     # @raise [Capybara::ExpectationNotMet] when the comment does not show up
     def add(text)
       find(:active_admin, :comment_input).set(text)
+      session = root_element.session
       find(:active_admin, :comment_submit).click
-      root_element.assert_selector(:css, sel(:comment_body), text: text)
+      # The submit reloads the page, so this panel's node goes stale: look in the new page.
+      session.document.synchronize do
+        reveal_comments(session.find(:css, sel(:comments), visible: :all, wait: false))
+        session.assert_selector(:css, "#{sel(:comments)} #{sel(:comment_body)}", text: text, wait: false)
+      end
     end
 
     # Deletes the comment whose body contains +text+, accepting the browser confirmation.
@@ -52,6 +57,13 @@ module ActiveAdminPageObjects
     end
 
     private
+
+    # An extension point for a theme or plugin that can hide the comments
+    # panel, such as in a tab: it overrides this to show +panel+ again after
+    # #add reloads the page. #add retries it until the comment shows, so it
+    # must do nothing when +panel+ is already shown. ActiveAdmin 4 never
+    # hides the panel, so here it does nothing.
+    def reveal_comments(panel); end
 
     def comment_for(text)
       root_element.synchronize do

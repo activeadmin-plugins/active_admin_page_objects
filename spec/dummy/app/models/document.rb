@@ -9,9 +9,10 @@ class Document < ActiveRecord::Base
   def self.ransackable_attributes(_auth = nil) = %w[id name state]
   def self.ransackable_associations(_auth = nil) = []
 
-  # Keeps the name of the uploaded file, which is all the specs need of it.
-  def attachment=(file)
-    @attachment = file
-    self.attachment_name = file.original_filename
+  # Keeps the names of the uploaded files, which is all the specs need of them.
+  # A `multiple` input sends an Array with a blank first entry.
+  def attachment=(files)
+    @attachment = files
+    self.attachment_name = Array(files).compact_blank.map(&:original_filename).join(", ")
   end
 end

@@ -60,6 +60,13 @@ RSpec.describe ActiveAdminPageObjects::Form do
       expect(form).to have_no_exact_semantic_errors
       expect(form.has_exact_semantic_errors?("Name is reserved", wait: 0)).to be(false)
       expect(form.has_no_exact_semantic_errors?("Name is reserved", "Balance is negative", wait: 0)).to be(false)
+
+      expect(form).to have_semantic_errors(/ is /, count: 2)
+      expect(form).to have_semantic_errors("name is reserved", count: 1)
+      expect(form).to have_no_semantic_errors(/ is /, count: 1)
+      expect(form.has_semantic_errors?(/reserved/, count: 2, wait: 0)).to be(false)
+      expect { form.has_semantic_errors?(count: 1) }.to raise_error(ArgumentError, /one message/)
+      expect { form.has_no_semantic_errors?("a", "b", count: 1) }.to raise_error(ArgumentError, /one message/)
       expect(form).to have_no_field_errors
       expect(form).to have_exact_field_errors
     end
@@ -213,6 +220,15 @@ RSpec.describe ActiveAdminPageObjects::Form do
       expect(reserved).to have_declared_fields(only: :name)
     end
 
+    it "reaches a field whose attribute starts with an underscore" do
+      form_page.load(action: "new", query: { with_memo: 1 })
+      lenient = described_class.new(form_page, form.root_element)
+      lenient.field(:_memo).fill("Call back")
+      expect(lenient.field(:_memo).value).to eq("Call back")
+      declared = Class.new(described_class) { field :_memo, "Memo", ActiveAdminPageObjects::Form::StringField }
+      expect(declared.new(form_page, form.root_element)).to have_declared_fields
+    end
+
     it "takes any key without declarations" do
       form_page.load(action: "new")
       lenient = described_class.new(form_page, form.root_element)
@@ -245,6 +261,23 @@ RSpec.describe ActiveAdminPageObjects::Form do
         expect(status.selected).to eq("pending")
         status.choose("closed")
         expect(status.selected).to eq("closed")
+      end
+
+      it "reads and checks the options of a multiple select" do
+        form_page.load(action: "new", query: { channels_select: 1 })
+        channels = ActiveAdminPageObjects::Form::SelectField.new(form, find("#customer_channels_input"))
+        expect(channels.selected_options).to eq([])
+        expect(channels.selected).to be_nil
+        channels.fill("Email")
+        channels.fill("Post")
+        expect(channels.selected_options).to eq(%w[Email Post])
+        expect(channels.selected).to eq("Email")
+        expect(channels).to have_selected("Post", "Email")
+        expect(channels).to have_no_selected("Email")
+        expect(form.field(:status)).to have_no_selected("pending")
+        form.field(:status).fill("pending")
+        expect(form.field(:status)).to have_selected("pending")
+        expect { channels.has_selected? }.to raise_error(ArgumentError, /no option labels/)
       end
 
       it "returns a BooleanField for a boolean" do
@@ -317,6 +350,43 @@ RSpec.describe ActiveAdminPageObjects::Form do
     expect(form.field(:email)).not_to be_required
     expect(form.field(:notes).input.tag_name).to eq("textarea")
     expect(form.field(:status).input.tag_name).to eq("select")
+  end
+
+  it "tells a field required by its label's marker alone" do
+    refund = Class.new(ActiveAdminPageObjects::Page) do
+      set_url "/admin/orders/combined_refund"
+      section :form, ActiveAdminPageObjects::Form
+    end.new
+    refund.load
+    expect(refund.form.field(:note).root_element[:class]).to include("optional")
+    expect(refund.form.field(:note)).to be_required
+  end
+
+  describe "a form named after another object" do
+    let(:refund) do
+      Class.new(ActiveAdminPageObjects::Page) do
+        set_url "/admin/orders/combined_refund{?query*}"
+        section :form, ActiveAdminPageObjects::Form
+      end.new
+    end
+
+    before { refund.load(query: { ids: "11,12" }) }
+
+    it "takes the prefix from the first name with a key, past collection_selection[]" do
+      expect(refund.form.field(:description)).to be_required
+      refund.form.field(:description).fill("Overcharge")
+      refund.form.submit
+      expect(Pages::OrderIndex.new.flashes).to have_flash(:notice, "Refund Overcharge for 2 orders")
+    end
+
+    it "takes the object name the form class sets" do
+      named = Class.new(ActiveAdminPageObjects::Form) { object_name "batch_action_form_inputs" }
+      expect(named.object_name).to eq("batch_action_form_inputs")
+      expect(Class.new(named).object_name).to eq("batch_action_form_inputs")
+      expect(ActiveAdminPageObjects::Form.object_name).to be_nil
+      named.new(refund, refund.form.root_element).field(:note).fill("Late")
+      expect(refund.form.field(:note).value).to eq("Late")
+    end
   end
 
   it "sets a value past maxlength with JavaScript" do

@@ -15,14 +15,22 @@ module ActiveAdminPageObjects
     # ("Delete Selected"), or with the batch-action name (`:destroy`). Accepts
     # the browser confirmation when the action has one.
     def apply(label)
-      # The button toggles the menu, so leave an open menu open.
-      find(:active_admin, :batch_actions_button).click unless find_action_item(label)&.visible?
-      item = action_item(label)
+      item = open_menu_item(label)
       if item[:"data-confirm"].to_s.empty?
         item.click
       else
         accept_confirm(item[:"data-confirm"]) { item.click }
       end
+    end
+
+    # Opens the menu and clicks the action labelled or named +label+, waiting
+    # for nothing and accepting no confirmation. Use it when the app may
+    # refuse the selection, such as with an error flash, or when the spec
+    # handles the confirmation itself.
+    # @return [nil]
+    def click(label)
+      open_menu_item(label).click
+      nil
     end
 
     # True when the menu has an action labelled +label+ or named +label+.
@@ -36,6 +44,13 @@ module ActiveAdminPageObjects
     end
 
     private
+
+    # The action item, after opening the menu. The button toggles the menu,
+    # so an open menu stays open.
+    def open_menu_item(label)
+      find(:active_admin, :batch_actions_button).click unless find_action_item(label)&.visible?
+      action_item(label)
+    end
 
     def action_items
       all(:active_admin, :batch_action_item, visible: :all, wait: false)

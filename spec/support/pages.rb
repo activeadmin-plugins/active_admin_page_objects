@@ -40,6 +40,7 @@ module Pages
     section :name_filter, ActiveAdminPageObjects::StringFilter, "#q_name_input"
     section :scopes, ActiveAdminPageObjects::Scopes
     section :pagination, ActiveAdminPageObjects::Pagination
+    section :pagination_info, ActiveAdminPageObjects::PaginationInfo
     section :batch_actions, ActiveAdminPageObjects::BatchActions
   end
 
@@ -60,7 +61,7 @@ module Pages
   end
 
   class CustomerForm < ActiveAdminPageObjects::Page
-    set_url "/admin/customers{/id}{/action}"
+    set_url "/admin/customers{/id}{/action}{?query*}"
 
     section :form, ActiveAdminPageObjects::Form do
       field :name, "Name", ActiveAdminPageObjects::Form::StringField
@@ -94,7 +95,7 @@ module Pages
   end
 
   class DocumentForm < ActiveAdminPageObjects::Page
-    set_url "/admin/documents{/id}{/action}"
+    set_url "/admin/documents{/id}{/action}{?query*}"
 
     section :form, ActiveAdminPageObjects::Form do
       field :name, "Name", ActiveAdminPageObjects::Form::StringField

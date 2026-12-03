@@ -16,6 +16,15 @@ RSpec.describe ActiveAdminPageObjects::Scopes do
       expect(scopes.labels).to eq(%w[All Active Inactive])
     end
 
+    it "reads the scope links" do
+      expect(scopes.href("active")).to eq("/admin/customers?scope=active")
+      expect(scopes.hrefs).to eq(
+        "All" => "/admin/customers?scope=all",
+        "Active" => "/admin/customers?scope=active",
+        "Inactive" => "/admin/customers?scope=inactive"
+      )
+    end
+
     it "reads the counts" do
       expect(scopes.count("All")).to eq(3)
       expect(scopes.count("active")).to eq(2)

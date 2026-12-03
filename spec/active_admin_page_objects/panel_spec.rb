@@ -54,6 +54,37 @@ RSpec.describe ActiveAdminPageObjects::Panel do
     it_behaves_like "a title with a count"
   end
 
+  shared_examples "panel status tags" do
+    it "finds the status tags in the body" do
+      dashboard = Pages::Dashboard.new
+      dashboard.load
+      health = dashboard.panel("Health")
+      expect(health.status_tags.map(&:label)).to eq(%w[Active Yes Waiting])
+      expect(health.status_tags.map(&:status)).to eq(%w[active yes pending])
+      expect(health).to have_status_tag("ACTIVE")
+      expect(health).to have_status_tag("Waiting", status: :pending)
+      expect(health).to have_status_tag(type: true)
+      expect(health).to have_status_tag(/wait/i)
+      expect(health).to have_status_tag(count: 3)
+      expect(health).to have_no_status_tag("Waiting", status: :active, wait: 0)
+      expect(health).to have_no_status_tag("Wait", wait: 0)
+      expect(dashboard.panel("Stats")).to have_no_status_tag(wait: 0)
+      expect(dashboard.panel("Stats").status_tags).to eq([])
+    end
+
+    it "refuses both status: and type:" do
+      dashboard = Pages::Dashboard.new
+      dashboard.load
+      expect { dashboard.panel("Health").has_status_tag?(status: :yes, type: :yes) }.to raise_error(ArgumentError)
+    end
+  end
+
+  it_behaves_like "panel status tags"
+
+  context "with rack_test", driver: :rack_test do
+    it_behaves_like "panel status tags"
+  end
+
   it "is found by title on a show page" do
     customer = create_customer(notes: "Pays late")
     show = Pages::CustomerShow.new

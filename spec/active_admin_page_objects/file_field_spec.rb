@@ -29,6 +29,16 @@ RSpec.describe ActiveAdminPageObjects::Form::FileField do
       expect(Document.last).to have_attributes(name: "Contract", attachment_name: "upload.txt")
     end
 
+    it "attaches several files to a multiple input" do
+      form_page.load(action: "new", query: { multiple_files: 1 })
+      second = Pathname(File.expand_path("../fixtures/second_upload.txt", __dir__))
+      form.field(:attachment).fill([path, second])
+      form.submit
+      expect(form_page.flashes).to have_flash(:notice, "Document was successfully created.")
+      # rack_test sends the files in reverse order.
+      expect(Document.last.attachment_name.split(", ")).to contain_exactly("upload.txt", "second_upload.txt")
+    end
+
     it "raises for a path without a file" do
       expect { form.field(:attachment).fill("#{path}.missing") }.to raise_error(Capybara::FileNotFound)
     end

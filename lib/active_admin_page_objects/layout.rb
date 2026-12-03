@@ -74,5 +74,35 @@ module ActiveAdminPageObjects
     def utility_navigation
       find(:active_admin, :utility_navigation)
     end
+
+    # True when an action item labelled +label+ (case-insensitive) is shown.
+    # Unlike `action_items.has_item?`, a page without the action items
+    # container, such as a custom page without one, has no item.
+    def has_action_item?(label, **options)
+      action_item_shown?(label, true, **options)
+    end
+
+    # Waits until no action item labelled +label+ is shown. Passes on a page
+    # without the action items container.
+    def has_no_action_item?(label, **options)
+      action_item_shown?(label, false, **options)
+    end
+
+    private
+
+    def action_item_shown?(label, expected, wait: Capybara.default_max_wait_time)
+      page.document.synchronize(wait == false ? 0 : wait) do
+        action_item_labels.any? { |text| ActiveAdminPageObjects.same_text?(text, label) } == expected ||
+          raise(Capybara::ExpectationNotMet)
+      end
+      true
+    rescue Capybara::ExpectationNotMet
+      false
+    end
+
+    def action_item_labels
+      container = page.first(:active_admin, :action_items, minimum: 0, wait: false)
+      container ? ActionItems.new(self, container).labels : []
+    end
   end
 end

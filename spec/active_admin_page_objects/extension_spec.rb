@@ -11,8 +11,10 @@ unless defined?(ChooseOptionSpy)
       end
     end
 
-    def choose_option(scope, label)
-      ChooseOptionSpy.chosen << label if ChooseOptionSpy.active
+    # Records the keywords too: none unless the spec gave a search, so a
+    # widget module written as `choose_option(scope, label)` keeps working.
+    def choose_option(scope, label, **options)
+      ChooseOptionSpy.chosen << [label, options] if ChooseOptionSpy.active
       super
     end
 
@@ -77,13 +79,15 @@ RSpec.describe "Extending sections" do
       index = Pages::CustomerIndex.new
       index.load
       index.filters.filter(:status).select_option("pending")
-      expect(ChooseOptionSpy.chosen).to eq(["pending"])
+      expect(ChooseOptionSpy.chosen).to eq([["pending", {}]])
 
       form_page = Pages::CustomerForm.new
       form_page.load(action: "new")
       form_page.form.field(:status).fill("closed")
-      expect(ChooseOptionSpy.chosen).to eq(%w[pending closed])
+      form_page.form.field(:category).fill("Retail", search: "Ret")
+      expect(ChooseOptionSpy.chosen).to eq([["pending", {}], ["closed", {}], ["Retail", { search: "Ret" }]])
       expect(form_page.form.field(:status)).to have_select(selected: "closed")
+      expect(form_page.form.field(:category)).to have_select(selected: "Retail")
     ensure
       ChooseOptionSpy.active = false
       ChooseOptionSpy.chosen.clear
