@@ -60,6 +60,13 @@ RSpec.describe ActiveAdminPageObjects::Form do
       expect(form).to have_no_exact_semantic_errors
       expect(form.has_exact_semantic_errors?("Name is reserved", wait: 0)).to be(false)
       expect(form.has_no_exact_semantic_errors?("Name is reserved", "Balance is negative", wait: 0)).to be(false)
+
+      expect(form).to have_semantic_errors(/ is /, count: 2)
+      expect(form).to have_semantic_errors("name is reserved", count: 1)
+      expect(form).to have_no_semantic_errors(/ is /, count: 1)
+      expect(form.has_semantic_errors?(/reserved/, count: 2, wait: 0)).to be(false)
+      expect { form.has_semantic_errors?(count: 1) }.to raise_error(ArgumentError, /one message/)
+      expect { form.has_no_semantic_errors?("a", "b", count: 1) }.to raise_error(ArgumentError, /one message/)
       expect(form).to have_no_field_errors
       expect(form).to have_exact_field_errors
     end

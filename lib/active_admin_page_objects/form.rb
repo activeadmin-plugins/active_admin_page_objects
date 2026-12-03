@@ -149,8 +149,12 @@ module ActiveAdminPageObjects
 
     # True when the base-error list shows every one of +messages+ (or any
     # error when none are given). A String matches a whole error; a Regexp
-    # matches part of one: `/can't be blank/`.
-    def has_semantic_errors?(*messages, **options)
+    # matches part of one: `/can't be blank/`. With +count+, exactly that many
+    # errors match the one message given.
+    # @raise [ArgumentError] when +count+ is given with other than one message
+    def has_semantic_errors?(*messages, count: nil, **options)
+      return eventually(**options) { semantic_error_count(messages, count) == count } if count
+
       eventually(**options) do
         errors = semantic_errors
         messages.empty? ? errors.any? : messages.all? { |m| errors.any? { |e| text_match?(e, m) } }
@@ -158,7 +162,12 @@ module ActiveAdminPageObjects
     end
 
     # Waits until the base-error list shows none of +messages+ (or no errors).
-    def has_no_semantic_errors?(*messages, **options)
+    # With +count+, waits until the number of errors matching the one message
+    # given is not +count+.
+    # @raise [ArgumentError] as #has_semantic_errors? does
+    def has_no_semantic_errors?(*messages, count: nil, **options)
+      return eventually(**options) { semantic_error_count(messages, count) != count } if count
+
       eventually(**options) do
         errors = semantic_errors
         messages.empty? ? errors.empty? : messages.none? { |m| errors.any? { |e| text_match?(e, m) } }
@@ -197,6 +206,12 @@ module ActiveAdminPageObjects
     attr_reader :last_semantic_errors
 
     private
+
+    def semantic_error_count(messages, count)
+      raise ArgumentError, "count: #{count} takes one message, got #{messages.size}" unless messages.size == 1
+
+      semantic_errors.count { |error| text_match?(error, messages.first) }
+    end
 
     def declared_has_many
       self.class.declarations.select { |_name, declaration| declaration[:kind] == :has_many }

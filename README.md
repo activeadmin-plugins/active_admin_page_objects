@@ -366,6 +366,8 @@ When the app may refuse the selection and show an error instead, or the spec han
 
 Fields are named by attribute, as in `f.input :email`. A form that [declares its fields](#declared-labels) takes the declared names.
 
+The default `form` section finds the page's formtastic form, leaving the comment form out. When the page has another formtastic form, such as in a custom sidebar section, declare the form's own root: `section :form, ActiveAdminPageObjects::Form, "#edit_customer"`.
+
 ```ruby
 form = form_page.form # section :form, ActiveAdminPageObjects::Form
 form.field(:email).fill("acme@example.com")
@@ -452,6 +454,7 @@ form.field(:email).errors # => ["is invalid"]
 
 expect(form).to have_semantic_errors("Name is reserved") # every message is shown; ignores case
 expect(form).to have_semantic_errors(/can't be blank/) # a Regexp matches part of a message
+expect(form).to have_semantic_errors(/can't be blank/, count: 2) # exactly 2 errors match
 expect(form).to have_exact_semantic_errors("Name is reserved", "Balance is negative")
 expect(form).to have_exact_semantic_errors("Name is reserved", "Balance is negative", strict_order: true)
 form.semantic_errors # => ["Name is reserved", "Balance is negative"]

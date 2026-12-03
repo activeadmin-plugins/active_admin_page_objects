@@ -16,6 +16,7 @@
 - `have_action_item` and `have_no_action_item` on a page: `has_no_action_item?` passes on a page without the action items container, where `action_items.has_no_item?` raises.
 - `BatchActions#click(label)` clicks an action without accepting its confirmation or waiting, for an app that refuses the selection or a spec that handles the confirmation.
 - `PaginationInfo` reads the "Showing 1-5 of 12" line: `text`, `range`, `total`, `has_total?` and `has_no_total?`. ActiveAdmin renders it on a single page too, where there is no `Pagination`.
+- `have_semantic_errors(message, count: n)` and `have_no_semantic_errors` count the base errors that match one String or Regexp.
 - `Form.object_name "name"` sets the prefix of the field names and ids, for a form named after another object.
 
 ### Fixed
