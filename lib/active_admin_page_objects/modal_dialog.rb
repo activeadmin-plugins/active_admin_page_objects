@@ -29,15 +29,15 @@ module ActiveAdminPageObjects
       end
     end
 
-    # Clicks OK and waits until the dialog is gone.
+    # Waits for OK to be enabled, clicks it and waits until the dialog is gone.
     def confirm
-      find(:active_admin, :modal_dialog_ok).click
+      click_enabled(:modal_dialog_ok)
       wait_until_gone
     end
 
-    # Clicks Cancel and waits until the dialog is gone.
+    # Waits for Cancel to be enabled, clicks it and waits until the dialog is gone.
     def cancel
-      find(:active_admin, :modal_dialog_cancel).click
+      click_enabled(:modal_dialog_cancel)
       wait_until_gone
     end
 
@@ -56,6 +56,11 @@ module ActiveAdminPageObjects
 
     def dialog_form
       find(:active_admin, :modal_dialog_form)
+    end
+
+    # An app may keep a button disabled until the dialog loads its content.
+    def click_enabled(key)
+      find(:css, "#{sel(key)}:not(:disabled)").click
     end
 
     def field_selector(name)
