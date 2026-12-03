@@ -37,7 +37,9 @@ module ActiveAdminPageObjects
       scope.find("select", **native_select_lookup) { |select| native_select_shown?(select) }
     end
 
-    def choose_option(scope, label)
+    # Picks +label+. A widget module reads +search+, the text to type when it
+    # differs from the label; callers pass it only when a spec gives one.
+    def choose_option(scope, label, search: nil) # rubocop:disable Lint/UnusedMethodArgument
       native_select(scope).select(label, **native_select_lookup)
     end
 

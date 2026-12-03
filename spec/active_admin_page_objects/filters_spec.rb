@@ -342,9 +342,9 @@ RSpec.describe ActiveAdminPageObjects::Filters do
       expect(filters.filter(:status)).to have_no_item("active")
     end
 
-    it "filters by an association" do
+    it "filters by an association, and the native select ignores search:" do
       index.load
-      filters.filter(:category).select_option("Retail")
+      filters.filter(:category).select_option("Retail", search: "Ret")
       filters.submit
       expect(names).to eq(["Alpha"])
     end

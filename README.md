@@ -797,15 +797,15 @@ The field class is a subclass of `ActiveAdminPageObjects::Form::Field` and the f
 
 ### Select widgets
 
-`ActiveAdminPageObjects::SelectControl` drives a visible native `<select>` for `SelectFilter` and `Form::Field`. For a widget on some selects, declare your own class: see [Hidden selects](#hidden-selects). A gem that renders a JavaScript select widget for every select prepends a module into `SelectControl` instead. It overrides the private methods `choose_option(scope, label)`, `option_offered?(scope, label)`, `control_disabled?(scope)` and `chosen_item?(scope, label)`, and `native_select_visibility` for the methods that still read the hidden `<select>`:
+`ActiveAdminPageObjects::SelectControl` drives a visible native `<select>` for `SelectFilter` and `Form::Field`. For a widget on some selects, declare your own class: see [Hidden selects](#hidden-selects). A gem that renders a JavaScript select widget for every select prepends a module into `SelectControl` instead. It overrides the private methods `choose_option(scope, label, search: nil)`, `option_offered?(scope, label)`, `control_disabled?(scope)` and `chosen_item?(scope, label)`, and `native_select_visibility` for the methods that still read the hidden `<select>`:
 
 ```ruby
 module MyWidget
   module SelectControl
     private
 
-    def choose_option(scope, label)
-      # open the widget and click the option
+    def choose_option(scope, label, search: nil)
+      # open the widget, type search || label, and click the option
     end
 
     def native_select_visibility
@@ -815,6 +815,8 @@ module MyWidget
 end
 ActiveAdminPageObjects::SelectControl.prepend(MyWidget::SelectControl)
 ```
+
+`select_option` and `fill` take `search:`, the text a widget types when it differs from the option label: `filters.filter(:city).select_option("Kyiv (Kyiv Oblast)", search: "Kyiv")`. They pass it to `choose_option` only when a spec gives it, and the native `<select>` ignores it.
 
 ## Themes and plugins
 

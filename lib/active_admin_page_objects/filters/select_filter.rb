@@ -6,9 +6,10 @@ module ActiveAdminPageObjects
   class SelectFilter < Filter
     include SelectControl
 
-    # Chooses the option labelled +label+.
-    def select_option(label)
-      choose_option(root_element, label)
+    # Chooses the option labelled +label+. +search+ is the text a select
+    # widget types to find it; the native <select> ignores it.
+    def select_option(label, search: nil)
+      choose_option(root_element, label, **{ search: search }.compact)
     end
 
     # True when the control offers +label+.
