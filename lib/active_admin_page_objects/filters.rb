@@ -36,7 +36,8 @@ module ActiveAdminPageObjects
       "numeric" => :NumericFilter,
       "select" => :SelectFilter,
       "boolean" => :BooleanFilter,
-      "date_range" => :DateRangeFilter
+      "date_range" => :DateRangeFilter,
+      "check_boxes" => :CheckBoxesFilter
     }.freeze
     private_constant :FILTER_CLASSES
 
@@ -88,3 +89,4 @@ require_relative "filters/numeric_filter"
 require_relative "filters/select_filter"
 require_relative "filters/boolean_filter"
 require_relative "filters/date_range_filter"
+require_relative "filters/check_boxes_filter"

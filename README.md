@@ -250,7 +250,7 @@ The base `form` selector leaves the comment form out.
 
 ### Filters
 
-`filter(key)` returns the section typed by the filter input: `StringFilter`, `NumericFilter`, `SelectFilter`, `BooleanFilter` or `DateRangeFilter`. The key is the one given to `filter :key`; the section wraps `#q_<key>_input`. Filters that [declare their filters](#declared-labels) take the declared name. A filter whose key holds its predicate, such as `filter :uuid_eq`, has a bare input and no predicate select: `fill_in(with:)` and `have_value` work, and a `predicate:` raises.
+`filter(key)` returns the section typed by the filter input: `StringFilter`, `NumericFilter`, `SelectFilter`, `BooleanFilter`, `DateRangeFilter` or `CheckBoxesFilter`. The key is the one given to `filter :key`; the section wraps `#q_<key>_input`. Filters that [declare their filters](#declared-labels) take the declared name. A filter whose key holds its predicate, such as `filter :uuid_eq`, has a bare input and no predicate select: `fill_in(with:)` and `have_value` work, and a `predicate:` raises.
 
 ```ruby
 filters = index.filters
@@ -266,6 +266,8 @@ expect(filters.filter(:name)).to have_value("Acme", predicate: "Equals")
 expect(filters.filter(:status)).to have_selected("Active")
 expect(filters.filter(:active)).to have_value(true)
 expect(filters.filter(:created_at)).to have_range("2026-01-01", "2026-01-31")
+filters.filter(:tier).set(%w[Gold Silver]) # check_boxes: ticks these, unticks the rest
+expect(filters.filter(:tier)).to have_checked("Gold", "Silver")
 ```
 
 `DateRangeFilter#set` takes Date objects or ISO strings; `nil` or `""` clears that end.
@@ -296,6 +298,8 @@ index.scopes.labels # => ["All", "Active"]
 index.scopes.select("Active")
 expect(index.scopes).to have_selected("Active")
 index.scopes.count("Active") # => 12, or nil without a count
+index.scopes.href("Active") # => "/admin/customers?scope=active"
+index.scopes.hrefs # => {"All" => "/admin/customers?scope=all", "Active" => "..."}
 ```
 
 ### Pagination

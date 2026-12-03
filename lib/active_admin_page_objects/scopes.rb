@@ -34,6 +34,19 @@ module ActiveAdminPageObjects
       badge && Integer(badge.text.strip)
     end
 
+    # The `href` of the scope labelled +label+, as the page wrote it, such as
+    # "/admin/customers?scope=active".
+    # @return [String]
+    def href(label)
+      href_attribute(scope_link(label))
+    end
+
+    # Scope label => `href`, in page order.
+    # @return [Hash{String => String}]
+    def hrefs
+      all(:active_admin, :scope).to_h { |link| [label_of(link), href_attribute(link)] }
+    end
+
     private
 
     def scope_link(label)

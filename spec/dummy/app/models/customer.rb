@@ -15,7 +15,7 @@ class Customer < ActiveRecord::Base
   validates :email, format: { with: /\A[^@\s]+@[^@\s]+\z/ }
   validate :base_rules
 
-  def self.ransackable_attributes(_auth = nil) = %w[id name email external_id status balance active category_id created_at]
+  def self.ransackable_attributes(_auth = nil) = %w[id name email external_id status balance active category_id created_at tier]
   def self.ransackable_associations(_auth = nil) = %w[category]
 
   # The check_boxes input also posts a blank value.

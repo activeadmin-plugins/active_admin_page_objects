@@ -19,6 +19,8 @@ ActiveAdmin.register Customer do
   filter :category
   filter :active
   filter :created_at
+  # `?with_tier_filter=1` adds a check_boxes filter.
+  filter :tier, as: :check_boxes, collection: Customer::TIERS, if: proc { params[:with_tier_filter] }
 
   batch_action :flag do |ids|
     redirect_to collection_path, notice: "Flagged #{ids.size} customers"

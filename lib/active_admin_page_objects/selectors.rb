@@ -63,6 +63,7 @@ module ActiveAdminPageObjects
       filter_wrappers: ".filters-form-field",
       filter_predicate: "select[data-search-methods]",
       filter_value: ".filters-form-input-group > input",
+      filter_choice: "fieldset.choices > label",
       filter_range_from: 'input[name$="_gteq]"]',
       filter_range_to: 'input[name$="_lteq]"]',
       filters_footer: ".filters-form-buttons",
