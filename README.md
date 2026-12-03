@@ -322,6 +322,17 @@ expect(index.pagination).to have_current_page(2)
 index.pagination.current_page # => 2
 ```
 
+`PaginationInfo` reads the line beside the links, which ActiveAdmin renders on a single page too. It reads the numbers from the bold parts of the line, so a translated line works.
+
+```ruby
+section :pagination_info, ActiveAdminPageObjects::PaginationInfo
+
+index.pagination_info.text # => "Showing 1-5 of 12"
+index.pagination_info.range # => 1..5; 1..2 for "Showing all 2"
+index.pagination_info.total # => 12; nil with `pagination_total: false`
+expect(index.pagination_info).to have_total(12)
+```
+
 ### Download links
 
 The "Download: CSV XML JSON" links under the index table. ActiveAdmin renders them only when the index has records. A format is named by its link text, ignoring case.

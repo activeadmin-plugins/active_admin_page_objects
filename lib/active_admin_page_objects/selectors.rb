@@ -78,6 +78,7 @@ module ActiveAdminPageObjects
       pagination: "nav[data-test-pagination]",
       pagination_current: "a.bg-blue-500",
       pagination_next: 'a[rel="next"]:has(.sr-only)',
+      pagination_info: ".pagination-information",
       pagination_previous: 'a[rel="prev"]:has(.sr-only)',
 
       download_links: ".paginated-collection-footer > div:has(> a)",

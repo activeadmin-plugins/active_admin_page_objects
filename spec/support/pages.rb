@@ -40,6 +40,7 @@ module Pages
     section :name_filter, ActiveAdminPageObjects::StringFilter, "#q_name_input"
     section :scopes, ActiveAdminPageObjects::Scopes
     section :pagination, ActiveAdminPageObjects::Pagination
+    section :pagination_info, ActiveAdminPageObjects::PaginationInfo
     section :batch_actions, ActiveAdminPageObjects::BatchActions
   end
 
