@@ -21,6 +21,53 @@ RSpec.describe ActiveAdminPageObjects::HasMany do
     declared_form { has_many(:line_items, "Line Items", &) }.has_many(:line_items)
   end
 
+  describe "a fieldset by the label of one of its fields" do
+    let(:order) { Order.create!(customer: customer, reference: "LABELLED-ITEMS", state: "new", quantity: 1) }
+
+    before do
+      create_line_item("SKU-1", "Goods", 2)
+      create_line_item("SKU-B1", "Service", 1)
+      form_page.load(id: order.id, action: "edit")
+    end
+
+    it "finds it ignoring case and the required marker" do
+      expect(line_items.fieldset(label: "sku-b1").field(:sku).value).to eq("SKU-B1")
+      expect(line_items.fieldset(label: /\ASKU-1\z/).field(:quantity).value).to eq("2")
+      expect(line_items).to have_fieldset(label: "SKU-1")
+      expect(line_items).to have_no_fieldset(label: "SKU-9")
+      expect(line_items.has_fieldset?(label: "SKU-9", wait: 0)).to be(false)
+      expect { line_items.fieldset(label: "SKU-9") }.to raise_error(Capybara::ElementNotFound, /SKU-9/)
+      expect { line_items.fieldset(0, label: "SKU-1") }.to raise_error(ArgumentError)
+      expect { line_items.fieldset }.to raise_error(ArgumentError)
+    end
+
+    # Rails wraps the label of a field with an error in `div.field_with_errors`.
+    it "finds it after a validation error" do
+      line_items.fieldset(label: "SKU-B1").field(:quantity).fill("0")
+      form.submit
+      expect(form).to have_field_errors
+      expect(page).to have_css("div.field_with_errors > label")
+      expect(line_items.fieldset(label: "SKU-B1").field(:quantity).value).to eq("0")
+    end
+
+    it "looks at the fieldset's own fields, not at a nested has_many" do
+      page.execute_script(<<~JS)
+        document.querySelector("fieldset.has-many-fields ol").insertAdjacentHTML("beforeend",
+          '<li class="has-many-container items"><fieldset class="has-many-fields"><ol>' +
+          '<li class="string input"><label>SKU-B1</label><input type="text"></li></ol></fieldset></li>');
+      JS
+      expect(line_items.fieldset(label: "SKU-B1").field(:sku).value).to eq("SKU-B1")
+    end
+
+    it "keeps a trailing * that is not the required marker" do
+      page.execute_script(<<~JS)
+        document.querySelectorAll("fieldset.has-many-fields")[1].querySelector("li.input:not(.hidden) label[for$='_quantity']").textContent = "Warehouse*";
+      JS
+      expect(line_items.fieldset(label: "Warehouse*").field(:sku).value).to eq("SKU-B1")
+      expect(line_items).to have_no_fieldset(label: "Warehouse")
+    end
+  end
+
   shared_examples "saved fieldsets" do
     before do
       create_line_item("SKU-1", "Goods", 2)

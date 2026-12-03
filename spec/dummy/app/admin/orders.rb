@@ -39,7 +39,10 @@ ActiveAdmin.register Order do
       item.input :tags, as: :check_boxes, collection: %w[Gift Rush] if f.object.reference == "LINE-TAGS"
       item.input :sku
       item.input :kind, as: :select, collection: LineItem::KINDS
-      item.input :quantity
+      # An order with reference "LABELLED-ITEMS" labels each quantity with its
+      # line item's sku, also on the form re-rendered with errors.
+      quantity_label = f.object.reference == "LABELLED-ITEMS" ? { label: item.object.sku.to_s, required: true } : {}
+      item.input :quantity, **quantity_label
     end
     f.actions
   end

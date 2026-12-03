@@ -86,10 +86,28 @@ module ActiveAdminPageObjects
       all(:active_admin, :has_many_fieldset, wait: false).map { |node| self.class.fieldset_class.new(self, node) }
     end
 
-    # The fieldset at +index+ (0-based), waiting for it to appear.
+    # The fieldset at +index+ (0-based), or the one with a field labelled
+    # +label+, waiting for it to appear. A has_many that labels each record's
+    # input with the record's name is reached by that name: `fieldset(label:
+    # "Kyiv")`. The label is compared ignoring case and the required "*"; a
+    # Regexp matches part of it.
+    # @raise [ArgumentError] unless exactly one of +index+ and +label+ is given
     # @return [Fieldset]
-    def fieldset(index)
-      self.class.fieldset_class.new(self, all(:active_admin, :has_many_fieldset, minimum: index + 1)[index])
+    def fieldset(index = nil, label: nil)
+      raise ArgumentError, "give a fieldset index or label:, not both" if index.nil? == label.nil?
+
+      node = index ? all(:active_admin, :has_many_fieldset, minimum: index + 1)[index] : labelled_fieldset(label)
+      self.class.fieldset_class.new(self, node)
+    end
+
+    # True when a fieldset has a field labelled +label+.
+    def has_fieldset?(label:, **options)
+      eventually(**options) { find_labelled_fieldset(label) }
+    end
+
+    # Waits until no fieldset has a field labelled +label+.
+    def has_no_fieldset?(label:, **options)
+      eventually(**options) { find_labelled_fieldset(label).nil? }
     end
 
     # Clicks the add link, waits for the new fieldset and returns it.
@@ -115,6 +133,36 @@ module ActiveAdminPageObjects
     # Waits until there are no fieldsets, or not +count+ fieldsets.
     def has_no_fieldsets?(count: nil, **options)
       has_no_css?(sel(:has_many_fieldset), **given(count: count), **options)
+    end
+
+    private
+
+    def labelled_fieldset(label)
+      root_element.synchronize do
+        find_labelled_fieldset(label) ||
+          raise(Capybara::ElementNotFound, "no fieldset with a field labelled #{label.inspect}")
+      end
+    end
+
+    # The container's own fieldsets, and their own field labels (a radio
+    # group's too), so a nested has_many or a check box choice never matches.
+    # Rails' field_error_proc wraps the label of a field with an error in
+    # `div.field_with_errors`.
+    OWN_FIELDSETS_XPATH = "./fieldset[contains(concat(' ', normalize-space(@class), ' '), ' has-many-fields ')]"
+    OWN_LABELS_XPATH = "./ol/li/label | ./ol/li/div/label | ./ol/li/fieldset/legend/label"
+    private_constant :OWN_FIELDSETS_XPATH, :OWN_LABELS_XPATH
+
+    def find_labelled_fieldset(label)
+      all(:xpath, OWN_FIELDSETS_XPATH, wait: false).find do |node|
+        node.all(:xpath, OWN_LABELS_XPATH, wait: false).any? { |field_label| text_match?(label_text(field_label), label) }
+      end
+    end
+
+    # The label text without formtastic's required marker, `<abbr title="required">*</abbr>`.
+    def label_text(field_label)
+      text = squish(field_label.text)
+      marker = field_label.first(:css, sel(:form_required_marker_abbr), minimum: 0, wait: false)
+      marker ? text.delete_suffix(squish(marker.text)).strip : text
     end
   end
 end

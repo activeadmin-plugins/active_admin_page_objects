@@ -12,6 +12,7 @@
 - `Table#footer`, `has_footer?` and `has_no_footer?`: the `<tfoot>` row, such as the totals row of activeadmin_table_footer. `table.footer.cell(:balance)` and `have_cell` read its cells by column key, as on a body row.
 - `Filters` returns a `CheckBoxesFilter` for a check_boxes filter (`filter :tier, as: :check_boxes`): `set`, `check`, `uncheck`, `options`, `checked`, and `have_checked`.
 - `Scopes#href(label)` and `#hrefs`.
+- `HasMany#fieldset(label:)`, `#has_fieldset?(label:)` and `#has_no_fieldset?(label:)` find a fieldset by the label of one of its own fields, ignoring case and formtastic's required marker, also after a validation error wraps the label in `div.field_with_errors`. A nested has_many's labels do not count.
 - `Form.object_name "name"` sets the prefix of the field names and ids, for a form named after another object.
 
 ### Fixed

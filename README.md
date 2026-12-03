@@ -408,6 +408,8 @@ items.heading # => "Line Items"
 items.count # number of fieldsets
 items.add.fill(sku: "SKU-1") # clicks the add link
 items.fieldset(0).field(:sku).value
+items.fieldset(label: "Kyiv") # the fieldset with a field labelled "Kyiv", without the required "*"
+expect(items).to have_fieldset(label: "Kyiv")
 items.remove(0) # the remove link of a new fieldset, the delete checkbox of a saved one
 items.fieldset(0).marked_for_destroy?
 expect(items.fieldset(0)).to have_no_remove # no remove link and no delete checkbox
