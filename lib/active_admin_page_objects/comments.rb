@@ -41,8 +41,12 @@ module ActiveAdminPageObjects
       find(:active_admin, :comment_input).set(text)
       session = root_element.session
       find(:active_admin, :comment_submit).click
-      # The submit reloads the page, so this panel's node goes stale: look in the new page.
-      session.assert_selector(:css, "#{sel(:comments)} #{sel(:comment_body)}", text: text)
+      # The submit reloads the page, so this panel's node goes stale: look in the
+      # new page. The panel may sit in a tab that the reload hides.
+      session.document.synchronize do
+        open_hidden_tab(session)
+        session.assert_selector(:css, "#{sel(:comments)} #{sel(:comment_body)}", text: text, wait: false)
+      end
     end
 
     # Deletes the comment whose body contains +text+, accepting the browser confirmation.
@@ -52,6 +56,14 @@ module ActiveAdminPageObjects
     end
 
     private
+
+    def open_hidden_tab(session)
+      panel = session.find(:css, sel(:comments), visible: :all, wait: false)
+      return if panel.visible?
+
+      tab = panel.find(:xpath, "ancestor::div[@id][parent::div[contains(@class, 'tab-content')]]", visible: :all)
+      session.find(:css, "#{sel(:tab_link)}[href='##{tab[:id]}']").click
+    end
 
     def comment_for(text)
       root_element.synchronize do

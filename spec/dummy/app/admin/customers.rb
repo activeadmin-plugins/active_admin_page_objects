@@ -116,8 +116,10 @@ ActiveAdmin.register Customer do
           column :state
         end
       end
+      # `?comments_in_tab=1` moves the comments into a tab that is hidden on load.
+      tab("Comments") { active_admin_comments } if params[:comments_in_tab]
     end
-    active_admin_comments
+    active_admin_comments unless params[:comments_in_tab]
   end
 
   form do |f|
@@ -150,8 +152,9 @@ ActiveAdmin.register Customer do
       o.input :tags, as: :check_boxes, collection: %w[Gift Rush] if f.object.external_id == "ORDER-TAGS"
       o.input :reference
       o.input :state, as: :select, collection: Order::STATES
-      # `?labelled_orders=1` labels each quantity with its order's reference.
-      quantity_label = params[:labelled_orders] ? { label: o.object.reference.to_s, required: true } : {}
+      # A customer with external id "LABELLED-ORDERS" labels each quantity with
+      # its order's reference, also on the form re-rendered with errors.
+      quantity_label = f.object.external_id == "LABELLED-ORDERS" ? { label: o.object.reference.to_s, required: true } : {}
       o.input :quantity, **quantity_label, input_html: { disabled: params[:lock_quantity].present? }
     end
     f.actions

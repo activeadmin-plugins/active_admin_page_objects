@@ -47,6 +47,20 @@ RSpec.describe ActiveAdminPageObjects::Comments do
     Capybara.automatic_reload = true
   end
 
+  # After the reload, the first tab is open and the comments tab is hidden.
+  it "opens the comments tab that the reload hides" do
+    tabbed = Class.new(ActiveAdminPageObjects::Page) do
+      set_url "/admin/customers/{id}{?query*}"
+      section :comments, ActiveAdminPageObjects::Comments
+      section :tabs, ActiveAdminPageObjects::Tabs
+    end.new
+    tabbed.load(id: customer.id, query: { comments_in_tab: 1 })
+    tabbed.tabs.switch("Comments")
+    tabbed.comments.add("In a tab")
+    expect(tabbed.tabs.current).to eq("Comments")
+    expect(tabbed.comments).to have_comment("In a tab")
+  end
+
   it "reads existing comments" do
     create_comment("First comment")
     create_comment("Second comment")

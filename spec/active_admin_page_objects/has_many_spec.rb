@@ -17,10 +17,12 @@ RSpec.describe ActiveAdminPageObjects::HasMany do
   end
 
   describe "a fieldset by the label of one of its fields" do
+    let(:customer) { create_customer(status: "pending", external_id: "LABELLED-ORDERS") }
+
     before do
       create_order("REF-1", "paid", 2)
       create_order("REF-B1", "new", 1)
-      form_page.load(id: customer.id, action: "edit", query: { labelled_orders: 1 })
+      form_page.load(id: customer.id, action: "edit")
     end
 
     it "finds it ignoring case and the required marker" do
@@ -32,6 +34,15 @@ RSpec.describe ActiveAdminPageObjects::HasMany do
       expect { orders.fieldset(label: "REF-9") }.to raise_error(Capybara::ElementNotFound, /REF-9/)
       expect { orders.fieldset(0, label: "REF-1") }.to raise_error(ArgumentError)
       expect { orders.fieldset }.to raise_error(ArgumentError)
+    end
+
+    # Rails wraps the label of a field with an error in `div.field_with_errors`.
+    it "finds it after a validation error" do
+      orders.fieldset(label: "REF-B1").field(:quantity).fill("0")
+      form.submit
+      expect(form).to have_field_errors
+      expect(page).to have_css("div.field_with_errors > label")
+      expect(orders.fieldset(label: "REF-B1").field(:quantity).value).to eq("0")
     end
 
     it "looks at the fieldset's own fields, not at a nested has_many" do

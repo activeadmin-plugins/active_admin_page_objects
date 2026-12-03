@@ -66,4 +66,17 @@ RSpec.describe ActiveAdminPageObjects::ModalDialog do
 
     expect(index.flashes).to have_flash(:notice, "Archived 3 customers")
   end
+
+  # An app may keep OK disabled until the dialog loads its content.
+  it "waits for a disabled OK to be enabled" do
+    open_batch_action("Archive Selected")
+    page.execute_script(<<~JS)
+      var ok = document.querySelector(".ui-dialog-buttonset button");
+      ok.disabled = true;
+      setTimeout(function () { ok.disabled = false; }, 300);
+    JS
+    dialog.confirm
+
+    expect(index.flashes).to have_flash(:notice, "Archived 3 customers")
+  end
 end
