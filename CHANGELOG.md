@@ -7,6 +7,8 @@
 - `Panel#status_tags`, `#has_status_tag?(label = nil, status:, type:)` and `#has_no_status_tag?` find the status tags in a panel body, without a cell key. `count:` counts them.
 - `Form::FileField#fill` takes an Array of paths for a `multiple` file input.
 - `SelectFilter#select_option` and `Form::SelectField#fill` take `search:`, the text a select widget types when it differs from the option label. It reaches `SelectControl#choose_option` only when given, so a widget module that defines `choose_option(scope, label)` keeps working; the native `<select>` ignores it.
+- `HasMany::Fieldset#has_remove?` and `#has_no_remove?`: whether the fieldset has a remove link or a delete checkbox.
+- `Form::SelectField#selected_options`, `#has_selected?(*labels)` and `#has_no_selected?(*labels)`, for single and multiple selects.
 - `Table#footer`, `has_footer?` and `has_no_footer?`: the `<tfoot>` row, such as the totals row of activeadmin_table_footer. `table.footer.cell(:balance)` and `have_cell` read its cells by column key, as on a body row.
 
 ## 2.0.0.beta1

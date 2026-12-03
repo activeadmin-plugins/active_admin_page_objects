@@ -91,7 +91,12 @@ ActiveAdmin.register Customer do
       f.input :phone, as: :phone
       f.input :password, as: :password
       f.input :tier, as: :radio, collection: Customer::TIERS
-      f.input :channels, as: :check_boxes, collection: Customer::CHANNELS
+      # `?channels_select=1` renders channels as a multiple select.
+      if params[:channels_select]
+        f.input :channels, as: :select, collection: Customer::CHANNELS, multiple: true
+      else
+        f.input :channels, as: :check_boxes, collection: Customer::CHANNELS
+      end
       f.input :signed_on, as: :date_picker
     end
     f.actions

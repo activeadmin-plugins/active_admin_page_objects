@@ -247,6 +247,23 @@ RSpec.describe ActiveAdminPageObjects::Form do
         expect(status.selected).to eq("closed")
       end
 
+      it "reads and checks the options of a multiple select" do
+        form_page.load(action: "new", query: { channels_select: 1 })
+        channels = ActiveAdminPageObjects::Form::SelectField.new(form, find("#customer_channels_input"))
+        expect(channels.selected_options).to eq([])
+        expect(channels.selected).to be_nil
+        channels.fill("Email")
+        channels.fill("Post")
+        expect(channels.selected_options).to eq(%w[Email Post])
+        expect(channels.selected).to eq("Email")
+        expect(channels).to have_selected("Post", "Email")
+        expect(channels).to have_no_selected("Email")
+        expect(form.field(:status)).to have_no_selected("pending")
+        form.field(:status).fill("pending")
+        expect(form.field(:status)).to have_selected("pending")
+        expect { channels.has_selected? }.to raise_error(ArgumentError, /no option labels/)
+      end
+
       it "returns a BooleanField for a boolean" do
         active = form.field(:active)
         expect(active).to be_an_instance_of(ActiveAdminPageObjects::Form::BooleanField)

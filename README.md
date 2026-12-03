@@ -363,6 +363,9 @@ Every field also has `errors`, `disabled?`, `enabled?`, `required?` and `input`,
 ```ruby
 form.field(:status).options # => ["active", "pending", "closed"]
 form.field(:status).selected # => "pending", or nil for the blank option
+expect(form.field(:status)).to have_selected("pending")
+form.field(:roles).selected_options # => ["Admin", "Support"], a multiple select
+expect(form.field(:roles)).to have_selected("Support", "Admin") # exactly these, in any order
 expect(form.field(:active)).to be_checked
 form.field(:tier).selected # => "Gold", the chosen radio button
 form.field(:channels).fill(%w[Email Post])
@@ -403,6 +406,7 @@ items.add.fill(sku: "SKU-1") # clicks the add link
 items.fieldset(0).field(:sku).value
 items.remove(0) # the remove link of a new fieldset, the delete checkbox of a saved one
 items.fieldset(0).marked_for_destroy?
+expect(items.fieldset(0)).to have_no_remove # no remove link and no delete checkbox
 expect(items).to have_fieldsets(count: 2)
 ```
 

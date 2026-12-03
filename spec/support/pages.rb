@@ -60,7 +60,7 @@ module Pages
   end
 
   class CustomerForm < ActiveAdminPageObjects::Page
-    set_url "/admin/customers{/id}{/action}"
+    set_url "/admin/customers{/id}{/action}{?query*}"
 
     section :form, ActiveAdminPageObjects::Form do
       field :name, "Name", ActiveAdminPageObjects::Form::StringField
