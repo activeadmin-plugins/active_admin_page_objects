@@ -99,6 +99,12 @@ expect(page_object.action_items).to have_item("Report")
 
 `dropdown` raises `ActiveAdminPageObjects::RemovedInActiveAdmin4`: ActiveAdmin 4 has no action-item dropdown.
 
+A custom page may have no action items container, and `action_items` raises there. The page's `have_action_item` and `have_no_action_item` treat a missing container as no items:
+
+```ruby
+expect(page_object).to have_no_action_item("Edit Customer") # also passes without the container
+```
+
 ### Flashes
 
 ActiveAdmin 4 renders the `notice`, `alert` and `error` types.
@@ -338,7 +344,10 @@ index.table.row(customer.id).select
 index.batch_actions.select_all
 index.batch_actions.apply(:destroy)
 expect(index.batch_actions).to have_action("Flag Selected")
+accept_confirm { index.batch_actions.click(:archive) } # waits for nothing, accepts no confirmation
 ```
+
+When the app may refuse the selection and show an error instead, or the spec handles the confirmation itself, use `click(label)`: it opens the menu, clicks the action, and returns.
 
 ### Form
 

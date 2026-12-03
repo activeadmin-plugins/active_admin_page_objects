@@ -13,6 +13,8 @@
 - `Filters` returns a `CheckBoxesFilter` for a check_boxes filter (`filter :tier, as: :check_boxes`): `set`, `check`, `uncheck`, `options`, `checked`, and `have_checked`.
 - `Scopes#href(label)` and `#hrefs`.
 - `HasMany#fieldset(label:)`, `#has_fieldset?(label:)` and `#has_no_fieldset?(label:)` find a fieldset by the label of one of its own fields, ignoring case and formtastic's required marker, also after a validation error wraps the label in `div.field_with_errors`. A nested has_many's labels do not count.
+- `have_action_item` and `have_no_action_item` on a page: `has_no_action_item?` passes on a page without the action items container, where `action_items.has_no_item?` raises.
+- `BatchActions#click(label)` clicks an action without accepting its confirmation or waiting, for an app that refuses the selection or a spec that handles the confirmation.
 - `Form.object_name "name"` sets the prefix of the field names and ids, for a form named after another object.
 
 ### Fixed
