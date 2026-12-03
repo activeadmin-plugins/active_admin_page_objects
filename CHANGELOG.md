@@ -6,6 +6,7 @@
 
 - `Panel#status_tags`, `#has_status_tag?(label = nil, status:, type:)` and `#has_no_status_tag?` find the status tags in a panel body, without a cell key. `count:` counts them.
 - `Form::FileField#fill` takes an Array of paths for a `multiple` file input.
+- `Table#footer`, `has_footer?` and `has_no_footer?`: the `<tfoot>` row, such as the totals row of activeadmin_table_footer. `table.footer.cell(:balance)` and `have_cell` read its cells by column key, as on a body row.
 
 ## 2.0.0.beta1
 

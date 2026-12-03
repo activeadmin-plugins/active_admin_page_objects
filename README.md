@@ -147,7 +147,10 @@ expect(table).to have_row(customer.id) # by record id
 expect(table).to have_no_row(deleted.id)
 table.row_with(:server, "10.0.0.1:7080") # by a cell's whole text; a Regexp matches part of it
 expect(table).to have_row_with(:status, "Failed")
+expect(table.footer).to have_cell(:balance, exact_text: "30.0") # the <tfoot> row
 ```
+
+`table.footer` is the `<tfoot>` row, such as the totals row that activeadmin_table_footer renders. It reads cells by column key, as a body row does, and `have_footer` and `have_no_footer` check that it is there.
 
 `have_cell`, `have_row` and their `have_no_` forms ignore case when `text:` or `exact_text:` is a String, so a value the theme uppercases in CSS still matches. A Regexp is passed to Capybara unchanged.
 

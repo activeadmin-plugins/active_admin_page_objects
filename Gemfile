@@ -17,3 +17,6 @@ gem "propshaft"
 gem "puma"
 gem "rails", "~> 8.0"
 gem "sqlite3"
+
+# Renders the <tfoot> totals row that Table#footer reads.
+gem "activeadmin_table_footer", "~> 1.0"

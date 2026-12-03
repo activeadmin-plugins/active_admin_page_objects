@@ -41,11 +41,13 @@ ActiveAdmin.register Customer do
   index do
     selectable_column
     id_column
-    column :name
+    # `?with_totals=1` adds the activeadmin_table_footer totals row.
+    totals = params[:with_totals].present?
+    column :name, **(totals ? { footer: "Total" } : {})
     column :email
     column :external_id
     column(:status) { |customer| status_tag customer.status }
-    column :balance
+    column :balance, **(totals ? { footer: :sum } : {})
     column :active
     column :category
     column "Created", :created_at

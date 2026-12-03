@@ -172,7 +172,7 @@ module ActiveAdminPageObjects
   end
 
   class Table < Section
-    class Row < Section
+    class BaseRow < Section
       include StatusTag::Matchers
     end
   end

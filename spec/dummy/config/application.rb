@@ -9,6 +9,7 @@ require "action_view/railtie"
 require "propshaft"
 require "importmap-rails"
 require "activeadmin"
+require "activeadmin_table_footer"
 
 module Dummy
   class Application < Rails::Application

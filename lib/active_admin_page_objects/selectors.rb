@@ -34,6 +34,7 @@ module ActiveAdminPageObjects
       table_header: "thead th",
       table_column_header: 'thead th[data-column="%s"]',
       table_row: "tbody > tr",
+      table_footer: "tfoot > tr",
       table_row_by_id: 'tbody > tr[id$="_%s"]',
       table_cell: 'td[data-column="%s"]',
       table_row_checkbox: "input.batch-actions-resource-selection",
