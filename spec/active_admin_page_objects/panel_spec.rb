@@ -54,6 +54,24 @@ RSpec.describe ActiveAdminPageObjects::Panel do
     it_behaves_like "a title with a count"
   end
 
+  shared_examples "panel table" do
+    it "reads the table_for of a panel through a nested section" do
+      show = Pages::DocumentShow.new
+      show.load(id: create_document(name: "Contract").id)
+      history = show.history.table
+      expect(history).to have_header_names("Name", "State")
+      expect(history).to have_row_with(:name, "Contract")
+      expect(history.row_with(:name, "Contract")).to have_cell(:state, exact_text: "draft")
+      expect(history).to have_exact_columns
+    end
+  end
+
+  it_behaves_like "panel table"
+
+  context "with rack_test", driver: :rack_test do
+    it_behaves_like "panel table"
+  end
+
   shared_examples "panel status tags" do
     it "finds the status tags in the body" do
       dashboard = Pages::Dashboard.new
