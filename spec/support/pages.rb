@@ -92,6 +92,19 @@ module Pages
     set_url "/admin/documents/{id}"
 
     section :routes, ActiveAdminPageObjects::Panel, :active_admin_panel, /\APossible Routes \(\d+\)\z/
+    # A page with several tables reaches each through its panel.
+    section :details, ActiveAdminPageObjects::Panel, :active_admin_panel, "Details" do
+      section :attributes_table, ActiveAdminPageObjects::AttributesTable do
+        row :state, "State"
+        row :code, "Code"
+      end
+    end
+    section :history, ActiveAdminPageObjects::Panel, :active_admin_panel, "History" do
+      section :table, ActiveAdminPageObjects::Table do
+        column :name, "Name"
+        column :state, "State"
+      end
+    end
   end
 
   class DocumentForm < ActiveAdminPageObjects::Page

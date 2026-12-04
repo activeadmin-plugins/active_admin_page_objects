@@ -46,10 +46,48 @@ module ActiveAdminPageObjects
       text_of(find(:css, cell_selector(key), **visibility), visibility).strip
     end
 
+    # The row keys in page order, as `data-row` writes them: ["id", "uuid"].
+    # A row without a title has no key and is left out.
+    # @return [Array<String>]
+    def row_keys(visible: nil)
+      page_element_keys(**given(visible: visible))
+    end
+
+    # True when row +key+ shows ActiveAdmin's empty marker for a blank value.
+    # Does not wait. A hidden row is found with `visible: :all`.
+    # @raise [Capybara::ElementNotFound] when there is no such row
+    def empty?(key, visible: nil)
+      visibility = visibility_of(key, visible)
+      empty_marker_in?(find(:css, cell_selector(key), wait: false, **visibility), visibility)
+    end
+
+    # True when row +key+ shows the empty marker. Takes `visible:` and `wait:`.
+    def has_empty_row?(key, visible: nil, **options)
+      visibility = visibility_of(key, visible)
+      eventually(**options) { empty_row?(key, visibility) }
+    end
+
+    # Waits until row +key+ shows no empty marker, or is gone.
+    def has_no_empty_row?(key, visible: nil, **options)
+      visibility = visibility_of(key, visible)
+      eventually(**options) { !empty_row?(key, visibility) }
+    end
+
     # `has_declared_rows?`, `has_exact_rows?` and their `has_no_` forms.
     Declarations.define_predicates(self, :rows)
 
     private
+
+    def empty_row?(key, visibility)
+      cell = first(:css, cell_selector(key), minimum: 0, wait: false, **visibility)
+      !cell.nil? && empty_marker_in?(cell, visibility)
+    end
+
+    # Looks inside the cell, so a theme's marker selector with a comma stays
+    # scoped to the row.
+    def empty_marker_in?(cell, visibility)
+      cell.has_css?(sel(:attributes_table_empty_value), wait: false, **visibility)
+    end
 
     def row_selector(key)
       declaration_for(key)

@@ -208,6 +208,24 @@ expect(table).to have_row(:name, exact_text: "Acme")
 expect(table).to have_no_row(:secret)
 table.row(:category) # the <tr>
 table.value(:email) # => "acme@example.com"
+table.row_keys # => ["name", "email", ...], in page order
+expect(table).to have_empty_row(:category) # ActiveAdmin's empty marker; table.empty?(:category) does not wait
+```
+
+A page with several attributes tables or a `table_for` in a panel declares the table inside its panel's section:
+
+```ruby
+class AccountShow < ActiveAdminPageObjects::Page
+  section :details, ActiveAdminPageObjects::Panel, :active_admin_panel, "Details" do
+    section :attributes_table, ActiveAdminPageObjects::AttributesTable
+  end
+  section :users, ActiveAdminPageObjects::Panel, :active_admin_panel, "Users" do
+    section :table, ActiveAdminPageObjects::Table
+  end
+end
+
+show.details.attributes_table.value(:state)
+expect(show.users.table).to have_row_with(:email, "admin@example.com")
 ```
 
 ### Panel
@@ -373,6 +391,8 @@ form = form_page.form # section :form, ActiveAdminPageObjects::Form
 form.field(:email).fill("acme@example.com")
 form.fill(name: "Acme", category: "Retail", active: false) # in this order
 form.submit
+expect(form).to have_submit("Create Customer") # the submit button, ignoring case
+expect(form).to have_no_input(:password) # the field of `f.input :password` is absent
 ```
 
 `field(name)` returns the section typed by the formtastic input class. `fill(value)` sets the field the way its type needs. A Symbol name stays as it is, so `field(:_memo)` finds `#customer__memo_input`. The field ids and names start with the form's object name, which the gem reads from the first control named like `customer[name]`. When a form names its fields otherwise, set it on the form class: `object_name "batch_action_form_inputs"`.

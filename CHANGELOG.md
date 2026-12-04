@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0.beta3
+
+### Added
+
+- `AttributesTable#row_keys`: the row keys in page order.
+- `AttributesTable#empty?(key)`, `#has_empty_row?(key)` and `#has_no_empty_row?(key)`: whether a row shows ActiveAdmin's empty marker for a blank value.
+- `Form#has_input?(name)` and `#has_no_input?(name)`: whether the field of `f.input :name` is on the page. A form that declares its fields takes only declared names.
+- `Form#has_submit?(label = nil)` and `#has_no_submit?`: the form's submit button, by label ignoring case.
+
 ## 2.0.0.beta2
 
 ### Added

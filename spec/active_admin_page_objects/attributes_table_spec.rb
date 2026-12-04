@@ -84,6 +84,67 @@ RSpec.describe ActiveAdminPageObjects::AttributesTable do
     it_behaves_like "attributes table"
   end
 
+  shared_examples "row order, empty values and tables in panels" do
+    it "lists the row keys in page order" do
+      show.load(id: customer.id)
+      expect(show.attributes_table.row_keys).to eq(%w[name email external_id status balance category signed_up])
+      expect(show.attributes_table.row_keys.each_cons(2)).to include(%w[name email])
+    end
+
+    it "tells a row with ActiveAdmin's empty marker" do
+      show.load(id: create_customer(category: nil).id)
+      table = show.attributes_table
+      expect(table.empty?(:category)).to be(true)
+      expect(table.empty?(:name)).to be(false)
+      expect(table).to have_empty_row(:category)
+      expect(table).to have_no_empty_row(:name)
+      expect(table.has_empty_row?(:name, wait: 0)).to be(false)
+    end
+
+    it "reads the attributes table of a panel on a page with several" do
+      document_show = Pages::DocumentShow.new
+      document_show.load(id: create_document.id)
+      expect(page).to have_css(ActiveAdminPageObjects.selector(:attributes_table), count: 2)
+      details = document_show.details.attributes_table
+      expect(details).to be_a(described_class)
+      expect(details.row_keys).to eq(%w[state code])
+      expect(details.value(:state)).to eq("draft")
+      expect(details).to have_empty_row(:code)
+      expect(details).to have_exact_rows
+    end
+  end
+
+  it_behaves_like "row order, empty values and tables in panels"
+
+  context "with rack_test", driver: :rack_test do
+    it_behaves_like "row order, empty values and tables in panels"
+  end
+
+  # These change the page with JavaScript.
+  it "tells a hidden empty row with visible: :all" do
+    show.load(id: create_customer(category: nil).id)
+    hide('tr[data-row="category"]')
+    table = show.attributes_table
+    expect(table.empty?(:category, visible: :all)).to be(true)
+    expect { table.empty?(:category) }.to raise_error(Capybara::ElementNotFound)
+    expect(table).to have_empty_row(:category, visible: :all)
+    expect(table.has_empty_row?(:category, wait: 0)).to be(false)
+  end
+
+  it "keeps a marker selector with a comma scoped to the row" do
+    saved = ActiveAdminPageObjects::Selectors::MAP.dup
+    ActiveAdminPageObjects.register_selectors(attributes_table_empty_value: ".attributes-table-empty-value, .other-empty")
+    show.load(id: create_customer(category: nil).id)
+    page.execute_script(<<~JS)
+      document.querySelector('tr[data-row="email"] > td').insertAdjacentHTML("beforeend", '<span class="other-empty">-</span>');
+    JS
+    expect(show.attributes_table).to have_no_empty_row(:name)
+    expect(show.attributes_table.empty?(:name)).to be(false)
+    expect(show.attributes_table).to have_empty_row(:category)
+  ensure
+    ActiveAdminPageObjects::Selectors::MAP.replace(saved)
+  end
+
   describe "hidden rows" do
     let(:table) { show.attributes_table }
 

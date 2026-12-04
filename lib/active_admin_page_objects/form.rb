@@ -134,6 +134,30 @@ module ActiveAdminPageObjects
       find(:active_admin, :form_submit, match: :first).click
     end
 
+    # True when the field +name+ (`f.input :name`) is on the page. Not named
+    # has_field?, which is Capybara's lookup by label, id or name. A form that
+    # declares its fields takes only declared names, so declare a field that
+    # may be absent.
+    def has_input?(name, **options)
+      has_css?(field_selector(name), **visibility_of(name), **options)
+    end
+
+    # Waits until the field +name+ is not on the page.
+    def has_no_input?(name, **options)
+      has_no_css?(field_selector(name), **visibility_of(name), **options)
+    end
+
+    # True when the form has a submit button, or one labelled +label+
+    # (ignoring case): "Create Customer".
+    def has_submit?(label = nil, **options)
+      eventually(**options) { submit_labels.any? { |text| label.nil? || same_text?(text, label) } }
+    end
+
+    # Waits until the form has no submit button, or none labelled +label+.
+    def has_no_submit?(label = nil, **options)
+      eventually(**options) { submit_labels.none? { |text| label.nil? || same_text?(text, label) } }
+    end
+
     # The `has_many` block of +association+, e.g. `has_many(:line_items)`. A form
     # that declares has_many blocks takes the declared name. A hidden block is
     # found with `visible: :all`.
@@ -206,6 +230,13 @@ module ActiveAdminPageObjects
     attr_reader :last_semantic_errors
 
     private
+
+    # An `<input type=submit>` is labelled by its value, a `<button>` by its text.
+    def submit_labels
+      all(:active_admin, :form_submit, wait: false).map do |button|
+        button.tag_name == "input" ? button.value.to_s : button.text
+      end
+    end
 
     def semantic_error_count(messages, count)
       raise ArgumentError, "count: #{count} takes one message, got #{messages.size}" unless messages.size == 1

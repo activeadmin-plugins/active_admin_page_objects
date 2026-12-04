@@ -20,6 +20,19 @@ ActiveAdmin.register Document do
       row :name
       row :attachment_name
     end
+    # A second attributes table, in a panel. The code is blank: the empty marker.
+    panel "Details" do
+      attributes_table_for resource do
+        row :state
+        row :code
+      end
+    end
+    panel "History" do
+      table_for [resource] do
+        column :name
+        column :state
+      end
+    end
     panel "Possible Routes (2)" do
       para "Two routes."
     end

@@ -229,6 +229,25 @@ RSpec.describe ActiveAdminPageObjects::Form do
       expect(declared.new(form_page, form.root_element)).to have_declared_fields
     end
 
+    it "checks that a field is there or absent" do
+      form_page.load(action: "new")
+      lenient = described_class.new(form_page, form.root_element)
+      expect(lenient).to have_input(:name)
+      expect(lenient).to have_no_input(:_memo)
+      expect(lenient.has_input?(:_memo, wait: 0)).to be(false)
+      expect(form).to have_input(:email)
+      expect(form).to have_field("Email") # Capybara's matcher, by label
+      expect { form.has_no_input?(:_memo) }.to raise_error(ArgumentError, /not declared/)
+    end
+
+    it "checks the submit button by label" do
+      form_page.load(action: "new")
+      expect(form).to have_submit
+      expect(form).to have_submit("create customer")
+      expect(form).to have_no_submit("Update Customer")
+      expect(form.has_submit?("Update Customer", wait: 0)).to be(false)
+    end
+
     it "takes any key without declarations" do
       form_page.load(action: "new")
       lenient = described_class.new(form_page, form.root_element)

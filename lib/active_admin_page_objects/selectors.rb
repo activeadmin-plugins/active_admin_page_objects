@@ -53,6 +53,7 @@ module ActiveAdminPageObjects
       attributes_table: ".attributes-table",
       attributes_table_row: 'tr[data-row="%s"]',
       attributes_table_rows: "tr[data-row]",
+      attributes_table_empty_value: ".attributes-table-empty-value",
 
       panel: ".panel",
       panel_title: ".panel-title",
