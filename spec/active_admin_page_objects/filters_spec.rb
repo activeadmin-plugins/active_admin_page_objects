@@ -504,6 +504,7 @@ RSpec.describe ActiveAdminPageObjects::Filters do
     it "writes a Time as the date of a date input" do
       index.load
       range = filters.filter(:created_at)
+      expect(range).to have_css('input[type="date"][name="q[created_at_gteq]"]')
       range.set(Time.utc(2026, 2, 1, 10, 30), DateTime.new(2026, 4, 1, 23, 59))
       expect(range).to have_range("2026-02-01", "2026-04-01")
       expect(range).to have_range(Time.utc(2026, 2, 1, 8), Date.new(2026, 4, 1))
@@ -511,11 +512,32 @@ RSpec.describe ActiveAdminPageObjects::Filters do
       expect(names).to eq(["Beta"])
     end
 
+    it "sets date inputs named with _gteq_datetime and _lteq_datetime" do
+      Customer.where.not(name: "Beta").update_all(updated_at: Time.utc(2026, 5, 10))
+      Customer.where(name: "Beta").update_all(updated_at: Time.utc(2026, 2, 1, 11, 0))
+      index.load(query: { "with_datetime_filter" => "date" })
+      range = declared_filters { filter :updated_at, "Updated at", ActiveAdminPageObjects::DateRangeFilter }.filter(:updated_at)
+      expect(range).to have_css('input[type="date"][name="q[updated_at_gteq_datetime]"]')
+      range.set(Time.utc(2026, 2, 1, 10, 30), "2026-02-02")
+      expect(range).to have_range("2026-02-01", Date.new(2026, 2, 2))
+      filters.submit
+      expect(names).to eq(["Beta"])
+    end
+
+    # active_admin_datetimepicker has its own page object for these names.
+    it "does not take inputs named with _gteq_datetime_picker and _lteq_datetime_picker" do
+      index.load(query: { "with_datetime_filter" => "picker" })
+      range = declared_filters { filter :updated_at, "Updated at", ActiveAdminPageObjects::DateRangeFilter }.filter(:updated_at)
+      expect(range).to have_css('input[name="q[updated_at_gteq_datetime_picker]"]')
+      expect(range).to have_no_selector(:active_admin, :filter_range_from)
+      expect(range).to have_no_selector(:active_admin, :filter_range_to)
+    end
+
     it "sets datetime-local inputs named with _gteq_datetime and _lteq_datetime" do
       Customer.find_by!(name: "Alpha").update_columns(updated_at: Time.utc(2026, 2, 1, 10, 0))
       Customer.find_by!(name: "Beta").update_columns(updated_at: Time.utc(2026, 2, 1, 11, 0))
       Customer.find_by!(name: "Alphabet").update_columns(updated_at: Time.utc(2026, 2, 1, 12, 0))
-      index.load(query: { "with_datetime_filter" => "1" })
+      index.load(query: { "with_datetime_filter" => "datetime-local" })
       declared = declared_filters { filter :updated_at, "Updated at", ActiveAdminPageObjects::DateRangeFilter }
       range = declared.filter(:updated_at)
       range.set(Time.utc(2026, 2, 1, 10, 30), "2026-02-01T11:30")
@@ -525,7 +547,7 @@ RSpec.describe ActiveAdminPageObjects::Filters do
       expect(names).to eq(["Beta"])
 
       # The app renders the submitted values with seconds.
-      index.load(query: { "with_datetime_filter" => "1", "q[updated_at_gteq_datetime]" => "2026-02-01T10:30" })
+      index.load(query: { "with_datetime_filter" => "datetime-local", "q[updated_at_gteq_datetime]" => "2026-02-01T10:30" })
       range = declared_filters { filter :updated_at, "Updated at", ActiveAdminPageObjects::DateRangeFilter }.filter(:updated_at)
       expect(range).to have_range(Time.utc(2026, 2, 1, 10, 30), nil)
       range.set(Date.new(2026, 2, 1), "2026-02-02")

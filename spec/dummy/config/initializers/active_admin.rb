@@ -12,6 +12,7 @@ end
 
 # The predicates of DatetimeRangeInput.
 Ransack.configure do |config|
-  config.add_predicate "gteq_datetime", arel_predicate: "gteq", type: :datetime
-  config.add_predicate "lteq_datetime", arel_predicate: "lteq", type: :datetime
+  %w[gteq lteq].product(%w[datetime datetime_picker]).each do |predicate, suffix|
+    config.add_predicate "#{predicate}_#{suffix}", arel_predicate: predicate, type: :datetime
+  end
 end
