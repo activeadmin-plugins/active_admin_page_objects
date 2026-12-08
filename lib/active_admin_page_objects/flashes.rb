@@ -26,13 +26,18 @@ module ActiveAdminPageObjects
       all(selector).map { |el| el.text.strip }
     end
 
+    # Checks +type+ without the page, for the checks that Layout runs.
+    # @raise [ArgumentError] when this layout renders no flash of +type+
+    def check_type!(type)
+      return if type.respond_to?(:to_sym) && flash_types.include?(type.to_sym)
+
+      raise ArgumentError, "flash type must be one of #{flash_types.inspect}, got #{type.inspect}"
+    end
+
     private
 
     def flash_selector(type)
-      unless type.respond_to?(:to_sym) && flash_types.include?(type.to_sym)
-        raise ArgumentError, "flash type must be one of #{flash_types.inspect}, got #{type.inspect}"
-      end
-
+      check_type!(type)
       sel(:"flash_#{type}")
     end
 

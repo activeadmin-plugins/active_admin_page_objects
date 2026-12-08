@@ -116,6 +116,12 @@ page_object.flashes.messages # every flash text
 page_object.flashes.messages(:alert) # one type
 ```
 
+ActiveAdmin renders the flash container only with a flash, and `flashes` raises without it. The page's `have_flash` and `have_no_flash` treat a missing container as no flash:
+
+```ruby
+expect(page_object).to have_no_flash(:error) # also passes without the container
+```
+
 ### Main menu
 
 Items are found by their label path, case-insensitively. `href` returns the link's URL as the driver reports it, which is the absolute URL in a browser. `have_item(..., href:)` takes a path, a full URL or a Regexp, and compares a path to the URL's path and query. `go` reads the link's URL and visits it, so it works with closed submenus and under `rack_test`. `click` drives the menu as a user does: it opens each collapsed parent with its toggle button, then clicks the item's link. It sees visible items only, so a submenu that stays hidden raises `Capybara::ElementNotFound`. Under `rack_test`, which has no JavaScript, the submenus are never collapsed, so `click` just clicks the link.
@@ -296,7 +302,7 @@ filters.filter(:tier).set(%w[Gold Silver]) # check_boxes: ticks these, unticks t
 expect(filters.filter(:tier)).to have_checked("Gold", "Silver")
 ```
 
-`DateRangeFilter#set` takes Date objects or ISO strings; `nil` or `""` clears that end.
+`DateRangeFilter#set` takes Date and Time objects or ISO strings; `nil` or `""` clears that end. A `datetime-local` input gets the date and the time to the minute, any other input the date. The inputs' names end in `_gteq` and `_lteq`, or in `_gteq_datetime` and `_lteq_datetime`.
 
 Declare one filter directly when a page uses it often:
 

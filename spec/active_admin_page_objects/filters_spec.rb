@@ -500,6 +500,44 @@ RSpec.describe ActiveAdminPageObjects::Filters do
     end
   end
 
+  shared_examples "date ranges from times" do
+    it "writes a Time as the date of a date input" do
+      index.load
+      range = filters.filter(:created_at)
+      range.set(Time.utc(2026, 2, 1, 10, 30), DateTime.new(2026, 4, 1, 23, 59))
+      expect(range).to have_range("2026-02-01", "2026-04-01")
+      expect(range).to have_range(Time.utc(2026, 2, 1, 8), Date.new(2026, 4, 1))
+      filters.submit
+      expect(names).to eq(["Beta"])
+    end
+
+    it "sets datetime-local inputs named with _gteq_datetime and _lteq_datetime" do
+      Customer.find_by!(name: "Alpha").update_columns(updated_at: Time.utc(2026, 2, 1, 10, 0))
+      Customer.find_by!(name: "Beta").update_columns(updated_at: Time.utc(2026, 2, 1, 11, 0))
+      Customer.find_by!(name: "Alphabet").update_columns(updated_at: Time.utc(2026, 2, 1, 12, 0))
+      index.load(query: { "with_datetime_filter" => "1" })
+      declared = declared_filters { filter :updated_at, "Updated at", ActiveAdminPageObjects::DateRangeFilter }
+      range = declared.filter(:updated_at)
+      range.set(Time.utc(2026, 2, 1, 10, 30), "2026-02-01T11:30")
+      expect(range).to have_range("2026-02-01T10:30", Time.utc(2026, 2, 1, 11, 30))
+      expect(range).to have_no_range("2026-02-01", "2026-02-01", wait: 0)
+      filters.submit
+      expect(names).to eq(["Beta"])
+
+      # The app renders the submitted values with seconds.
+      index.load(query: { "with_datetime_filter" => "1", "q[updated_at_gteq_datetime]" => "2026-02-01T10:30" })
+      range = declared_filters { filter :updated_at, "Updated at", ActiveAdminPageObjects::DateRangeFilter }.filter(:updated_at)
+      expect(range).to have_range(Time.utc(2026, 2, 1, 10, 30), nil)
+      range.set(Date.new(2026, 2, 1), "2026-02-02")
+      expect(range).to have_range("2026-02-01T00:00", Date.new(2026, 2, 2))
+      range.set(nil, "")
+      expect(range).to have_range(nil, "")
+      expect { range.set("yesterday") }.to raise_error(Date::Error)
+    end
+  end
+
+  it_behaves_like "date ranges from times"
+
   describe ActiveAdminPageObjects::DateRangeFilter do
     it "sets a range from ISO strings and Date objects" do
       index.load
@@ -547,6 +585,7 @@ RSpec.describe ActiveAdminPageObjects::Filters do
 
   context "with rack_test", driver: :rack_test do
     it_behaves_like "declared filters"
+    it_behaves_like "date ranges from times"
 
     it "fills in values, selects and sets ranges without JavaScript" do
       index.load

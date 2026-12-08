@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `have_flash` and `have_no_flash` on a page: `has_no_flash?` passes on a page without the flash container, where `flashes.has_no_flash?` raises.
+- `DateRangeFilter` finds inputs whose names end in `_gteq_datetime` and `_lteq_datetime`, and reads and writes `datetime-local` inputs to the minute.
+
+### Fixed
+
+- `DateRangeFilter#set` with a Time writes the date to a date input under rack_test too, not the Time's `to_s`.
+
 ## 2.0.0.beta3
 
 ### Added

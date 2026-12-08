@@ -3,10 +3,14 @@
 require "date"
 
 module ActiveAdminPageObjects
-  # A date range filter: "from" and "to" date inputs.
+  # A date range filter: "from" and "to" inputs. A `datetime-local` input
+  # takes the date and the time to the minute, any other input the date.
   class DateRangeFilter < Filter
-    # Sets the range. Takes Date objects or ISO strings ("2026-01-31"); nil
-    # or "" clears that end.
+    DATETIME_LOCAL = "%Y-%m-%dT%H:%M"
+    private_constant :DATETIME_LOCAL
+
+    # Sets the range. Takes Date and Time objects or ISO strings
+    # ("2026-01-31", "2026-01-31T10:30"); nil or "" clears that end.
     # @raise [Date::Error] for a string that is not an ISO date
     def set(from, to = nil)
       fill_date(from_input, from)
@@ -33,17 +37,27 @@ module ActiveAdminPageObjects
       find(:active_admin, :filter_range_to)
     end
 
-    def iso(value)
-      iso_date(value)
-    end
-
+    # rack_test writes a Time as its `to_s`, so the inputs get formatted text.
     def fill_date(input, value)
-      value = nil if value == ""
-      input.set(value.nil? || value.respond_to?(:strftime) ? value : Date.iso8601(value.to_s))
+      value = DateTime.iso8601(value) if value.is_a?(String) && value != ""
+      input.set(input_text(input, value))
     end
 
     def range_matches?(from, to)
-      from_input.value.to_s == iso(from) && to_input.value.to_s == iso(to)
+      holds?(from_input, from) && holds?(to_input, to)
+    end
+
+    # Rails renders a datetime-local value with seconds, and a browser drops
+    # zero seconds, so both sides are compared to the minute.
+    def holds?(input, value)
+      input_text(input, input.value.to_s) == input_text(input, value)
+    end
+
+    def input_text(input, value)
+      return iso_date(value) if value.to_s.empty? || input[:type] != "datetime-local"
+
+      value = DateTime.iso8601(value) if value.is_a?(String)
+      value.strftime(DATETIME_LOCAL)
     end
   end
 end
