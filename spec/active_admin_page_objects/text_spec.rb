@@ -82,6 +82,6 @@ RSpec.describe ActiveAdminPageObjects do
   end
 
   it "has a version" do
-    expect(ActiveAdminPageObjects::VERSION).to eq("2.0.0.beta3")
+    expect(ActiveAdminPageObjects::VERSION).to eq("2.0.0.beta4")
   end
 end
