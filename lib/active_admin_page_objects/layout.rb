@@ -88,12 +88,43 @@ module ActiveAdminPageObjects
       action_item_shown?(label, false, **options)
     end
 
+    # True when a flash of +type+ contains +text+. Unlike `flashes.has_flash?`,
+    # a page without the flash container, which ActiveAdmin renders only with a
+    # flash, has no flash.
+    # @raise [ArgumentError] when the layout renders no flash of +type+
+    def has_flash?(type, text = nil, **options)
+      flash_shown?(type, text, true, **options)
+    end
+
+    # Waits until no flash of +type+ contains +text+. Passes on a page without
+    # the flash container.
+    # @raise [ArgumentError] when the layout renders no flash of +type+
+    def has_no_flash?(type, text = nil, **options)
+      flash_shown?(type, text, false, **options)
+    end
+
     private
 
-    def action_item_shown?(label, expected, wait: Capybara.default_max_wait_time)
+    def action_item_shown?(label, expected, **options)
+      layout_eventually(**options) do
+        action_item_labels.any? { |text| ActiveAdminPageObjects.same_text?(text, label) } == expected
+      end
+    end
+
+    def flash_shown?(type, text, expected, wait: Capybara.default_max_wait_time, **options)
+      flashes_class = Layout.sections.fetch(:flashes).first
+      flashes_class.new(self, nil).check_type!(type)
+      layout_eventually(wait: wait) do
+        container = page.first(:active_admin, :flashes, minimum: 0, wait: false)
+        shown = !container.nil? && flashes_class.new(self, container).has_flash?(type, text, wait: false, **options)
+        shown == expected
+      end
+    end
+
+    # Retries the block on the whole page until it is true or the wait time runs out.
+    def layout_eventually(wait: Capybara.default_max_wait_time)
       page.document.synchronize(wait == false ? 0 : wait) do
-        action_item_labels.any? { |text| ActiveAdminPageObjects.same_text?(text, label) } == expected ||
-          raise(Capybara::ExpectationNotMet)
+        yield || raise(Capybara::ExpectationNotMet)
       end
       true
     rescue Capybara::ExpectationNotMet

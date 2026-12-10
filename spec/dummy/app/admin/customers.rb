@@ -21,6 +21,8 @@ ActiveAdmin.register Customer do
   filter :created_at
   # `?with_tier_filter=1` adds a check_boxes filter.
   filter :tier, as: :check_boxes, collection: Customer::TIERS, if: proc { params[:with_tier_filter] }
+  # `?with_datetime_filter=date`, `datetime-local` or `picker` adds a DatetimeRangeInput.
+  filter :updated_at, as: :datetime_range, if: proc { params[:with_datetime_filter] }
 
   batch_action :flag do |ids|
     redirect_to collection_path, notice: "Flagged #{ids.size} customers"

@@ -9,3 +9,10 @@ ActiveAdmin.setup do |config|
   config.comments = false
   config.batch_actions = true
 end
+
+# The predicates of DatetimeRangeInput.
+Ransack.configure do |config|
+  %w[gteq lteq].product(%w[datetime datetime_picker]).each do |predicate, suffix|
+    config.add_predicate "#{predicate}_#{suffix}", arel_predicate: predicate, type: :datetime
+  end
+end
