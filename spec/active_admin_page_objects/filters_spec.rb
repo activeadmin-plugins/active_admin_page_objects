@@ -554,6 +554,8 @@ RSpec.describe ActiveAdminPageObjects::Filters do
       expect(range).to have_range("2026-02-01T00:00", Date.new(2026, 2, 2))
       range.set(nil, "")
       expect(range).to have_range(nil, "")
+      range.set("2026-02-01t10:30", " 2026-02-01T11:30 ")
+      expect(range).to have_range(Time.utc(2026, 2, 1, 10, 30), Time.utc(2026, 2, 1, 11, 30))
       expect { range.set("yesterday") }.to raise_error(Date::Error)
     end
   end

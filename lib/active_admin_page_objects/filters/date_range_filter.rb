@@ -57,9 +57,10 @@ module ActiveAdminPageObjects
 
     # A date and time field shown as text takes "2026-01-31 10:30".
     def parse_date(text)
+      text = text.strip
       return text if text == ""
 
-      text.match?(/\d[T ]\d/) ? DateTime.iso8601(text.sub(" ", "T")) : Date.iso8601(text)
+      text.match?(/\d[Tt ]\d/) ? DateTime.iso8601(text.sub(" ", "T")) : Date.iso8601(text)
     end
 
     def input_text(input, value)
