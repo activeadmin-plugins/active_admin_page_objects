@@ -6,9 +6,9 @@ module ActiveAdminPageObjects
   class Form
     # An `as: :date_picker` field: a native `<input type="date">`.
     class DatePickerField < StringField
-      # Sets the date: a Date, or a string such as "2026-01-31".
+      # Sets the date: a Date, a Time, or a string such as "2026-01-31".
       def fill(value)
-        input.set(iso_date(value))
+        set_text(input, value.to_s.empty? ? "" : value)
       end
     end
   end

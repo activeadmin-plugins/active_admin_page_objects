@@ -6,7 +6,7 @@ module ActiveAdminPageObjects
     class StringField < Field
       # Types +value+ into the input.
       def fill(value)
-        input.set(value)
+        set_text(input, value)
       end
 
       # The input's value.

@@ -101,6 +101,10 @@ module ActiveAdminPageObjects
       has_many_remove: "a.has-many-remove",
       has_many_delete: "li.has-many-delete input[type=checkbox]",
       form_input: "li#%s_%s_input",
+      # The inputs that take a date, or a date and a time. A theme that shows
+      # them as text fields registers selectors that match those fields too.
+      date_input: "input[type=date]",
+      datetime_input: "input[type=datetime-local]",
       form_required_marker: "label abbr[title='required']",
       form_required_marker_abbr: "abbr[title='required']",
       form_choice: "li.choice label",

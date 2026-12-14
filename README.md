@@ -302,7 +302,7 @@ filters.filter(:tier).set(%w[Gold Silver]) # check_boxes: ticks these, unticks t
 expect(filters.filter(:tier)).to have_checked("Gold", "Silver")
 ```
 
-`DateRangeFilter#set` takes Date and Time objects or ISO strings; `nil` or `""` clears that end. A `datetime-local` input gets the date and the time to the minute, any other input the date. The inputs' names end in `_gteq` and `_lteq`, or in `_gteq_datetime` and `_lteq_datetime`.
+`DateRangeFilter#set` takes Date and Time objects or ISO strings; `nil` or `""` clears that end. The inputs get ISO text, as [Dates and times](#dates-and-times) says. The inputs' names end in `_gteq` and `_lteq`, or in `_gteq_datetime` and `_lteq_datetime`.
 
 Declare one filter directly when a page uses it often:
 
@@ -408,7 +408,7 @@ expect(form).to have_no_input(:password) # the field of `f.input :password` is a
 - `Form::BooleanField` for `boolean`: `fill(true)` ticks the checkbox and `fill(false)` unticks it. `checked?`.
 - `Form::RadioField` for `radio`: `fill` picks the radio button with that label. `options` and `selected`.
 - `Form::CheckBoxesField` for `check_boxes`: `fill` takes an array of labels, ticks them and unticks the others. `check(*labels)`, `uncheck(*labels)` and `checked`.
-- `Form::DatePickerField` for `date_picker`, a native `<input type="date">`: `fill` takes a Date or a string such as `"2026-01-31"`.
+- `Form::DatePickerField` for `date_picker`, a native `<input type="date">`: `fill` takes a Date, a Time or a string such as `"2026-01-31"`.
 - `Form::FileField` for `file`: `fill` takes the path of the file and attaches it, or an Array of paths for a `multiple` input. A JavaScript driver needs absolute paths.
 - `Form::Field` for any other class: `fill` types text, picks a select option or ticks a checkbox, by what the wrapper holds.
 
@@ -426,6 +426,23 @@ form.field(:channels).fill(%w[Email Post])
 form.field(:channels).checked # => ["Email", "Post"]
 form.field(:signed_on).fill(Date.new(2026, 1, 31))
 form.field(:contract).fill(Rails.root.join("spec/fixtures/contract.pdf"))
+```
+
+#### Dates and times
+
+A field or a date range filter types a Date or a Time as ISO text, so a spec passes the same object under every driver:
+
+- A date input, `input[type=date]`, gets the date: `2026-01-31`.
+- A datetime input, `input[type=datetime-local]`, gets the date and the time to the minute: `2026-01-31T10:30`.
+- Any other input gets the date, plus the time for a Time or a DateTime: `2026-01-31 10:30`.
+
+A theme that shows date inputs as text fields registers the `date_input` and `datetime_input` selectors to match them too. A date field then gets the date alone, and a datetime field `2026-01-31 10:30`:
+
+```ruby
+ActiveAdminPageObjects.register_selectors(
+  date_input: "input[type=date], input[data-date-kind=date]",
+  datetime_input: "input[type=datetime-local], input[data-date-kind=datetime-local]"
+)
 ```
 
 #### Disabled fields
