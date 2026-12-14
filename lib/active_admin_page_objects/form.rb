@@ -59,7 +59,7 @@ module ActiveAdminPageObjects
         elsif has_css?("input[type=checkbox]", wait: false) && [true, false].include?(value)
           find("input[type=checkbox]").set(value)
         else
-          find(:fillable_field, match: :first).set(value)
+          set_text(find(:fillable_field, match: :first), value)
         end
       end
 

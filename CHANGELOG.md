@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The `date_input` and `datetime_input` selectors. A theme that shows date inputs as text fields registers them, so a date field gets the date alone.
+
+### Fixed
+
+- A form field and `DateRangeFilter#set` type a Time as `2026-01-31 10:30` into a text field, not as the Time's `to_s`. A native `datetime-local` input still gets `2026-01-31T10:30`, and a date input the date.
+
 ## 2.0.0.beta4
 
 ### Added

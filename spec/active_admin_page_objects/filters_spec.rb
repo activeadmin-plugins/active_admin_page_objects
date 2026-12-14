@@ -591,6 +591,59 @@ RSpec.describe ActiveAdminPageObjects::Filters do
     end
   end
 
+  describe "date ranges in text fields" do
+    def updated_at_range
+      declared_filters { filter :updated_at, "Updated at", ActiveAdminPageObjects::DateRangeFilter }.filter(:updated_at)
+    end
+
+    def range_values(range)
+      %i[filter_range_from filter_range_to].map { |key| range.root_element.find(:active_admin, key).value }
+    end
+
+    it "types a Time to the minute" do
+      Customer.find_by!(name: "Alpha").update_columns(updated_at: Time.utc(2026, 2, 1, 10, 0))
+      Customer.find_by!(name: "Beta").update_columns(updated_at: Time.utc(2026, 2, 1, 11, 0))
+      Customer.find_by!(name: "Alphabet").update_columns(updated_at: Time.utc(2026, 2, 1, 12, 0))
+      index.load(query: { "with_datetime_filter" => "datetime-local", "q[updated_at_gteq_datetime]" => "2026-01-01T09:15" })
+      show_dates_as_text
+      range = updated_at_range
+      expect(range).to have_range(Time.utc(2026, 1, 1, 9, 15), nil)
+      range.set(Time.utc(2026, 2, 1, 10, 30), DateTime.new(2026, 2, 1, 11, 30))
+      expect(range_values(range)).to eq(["2026-02-01 10:30", "2026-02-01 11:30"])
+      expect(range).to have_range("2026-02-01T10:30", "2026-02-01 11:30")
+      expect(range).to have_no_range("2026-02-01", "2026-02-01", wait: 0)
+      filters.submit
+      expect(names).to eq(["Beta"])
+    end
+
+    it "types the date alone into a text field that the registered selectors mark as a date input" do
+      index.load
+      show_dates_as_text
+      range = filters.filter(:created_at)
+      range.set(Time.utc(2026, 2, 1, 10, 30), Date.new(2026, 4, 1))
+      expect(range_values(range)).to eq(["2026-02-01 10:30", "2026-04-01"])
+
+      with_date_text_selectors do
+        range.set(Time.utc(2026, 2, 1, 10, 30), DateTime.new(2026, 4, 1, 23, 59))
+        expect(range_values(range)).to eq(%w[2026-02-01 2026-04-01])
+        expect(range).to have_range(Time.utc(2026, 2, 1, 8), "2026-04-01")
+        filters.submit
+        expect(names).to eq(["Beta"])
+      end
+    end
+
+    it "types a Date with midnight into a text field that the registered selectors mark as a datetime input" do
+      index.load(query: { "with_datetime_filter" => "datetime-local" })
+      show_dates_as_text
+      with_date_text_selectors do
+        range = updated_at_range
+        range.set(Date.new(2026, 2, 1), "2026-02-02")
+        expect(range_values(range)).to eq(["2026-02-01 00:00", "2026-02-02 00:00"])
+        expect(range).to have_range("2026-02-01", Date.new(2026, 2, 2))
+      end
+    end
+  end
+
   it "clears the filters" do
     index.load(query: { "q[name_eq]" => "Beta" })
     expect(index.table).to have_rows(count: 1)

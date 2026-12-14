@@ -341,6 +341,8 @@ RSpec.describe ActiveAdminPageObjects::Form do
         expect(signed_on.value).to eq("2026-01-31")
         form.fill(signed_on: Date.new(2026, 2, 28))
         expect(signed_on.value).to eq("2026-02-28")
+        signed_on.fill(Time.utc(2026, 3, 1, 23, 30))
+        expect(signed_on.value).to eq("2026-03-01")
       end
 
       it "saves what the typed fields set" do
@@ -433,6 +435,42 @@ RSpec.describe ActiveAdminPageObjects::Form do
     lenient = described_class.new(form_page, form.root_element)
     expect(lenient.field(:signed_on)).to be_an_instance_of(described_class::Field)
     expect(form.field(:name)).to be_an_instance_of(described_class::StringField)
+  end
+
+  describe "date fields with a Time" do
+    let(:time) { Time.utc(2026, 3, 1, 23, 30) }
+
+    before { form_page.load(action: "new") }
+
+    def signed_on_input
+      find_field("customer[signed_on]")
+    end
+
+    it "types the minute into a datetime-local input, also through a field class the gem lacks" do
+      # Chrome cuts a datetime-local value to the date picker's maxlength="10".
+      page.execute_script(<<~JS)
+        const input = document.getElementById("customer_signed_on")
+        input.type = "datetime-local"
+        input.removeAttribute("maxlength")
+      JS
+      form.fill(signed_on: time)
+      expect(signed_on_input.value).to eq("2026-03-01T23:30")
+      page.execute_script("document.querySelector('#customer_signed_on_input').className = 'date_select input'")
+      form.field(:signed_on).fill(time + 60)
+      expect(signed_on_input.value).to eq("2026-03-01T23:31")
+    end
+
+    it "types the minute into a text field, and the date alone into one the selectors mark as a date input" do
+      show_dates_as_text
+      form.field(:signed_on).fill(time)
+      expect(signed_on_input.value).to eq("2026-03-01 23:30")
+      form.field(:website).fill(time)
+      expect(form.field(:website).value).to eq("2026-03-01 23:30")
+      with_date_text_selectors do
+        form.fill(signed_on: time)
+        expect(signed_on_input.value).to eq("2026-03-01")
+      end
+    end
   end
 
   describe "hidden fields" do
