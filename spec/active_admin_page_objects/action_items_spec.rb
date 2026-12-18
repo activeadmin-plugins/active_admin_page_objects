@@ -56,6 +56,17 @@ RSpec.describe ActiveAdminPageObjects::ActionItems do
     it_behaves_like "confirmations"
   end
 
+  it "does not read the form's confirmation for a link or a plain button inside it" do
+    index.load(query: { "with_confirm_items" => "1" })
+    page.execute_script(<<~JS)
+      const form = document.querySelector("form[data-confirm]")
+      form.insertAdjacentHTML("beforeend", '<a href="#">Inner link</a><button type="button">Inner button</button>')
+    JS
+    expect(index.action_items.confirmation_for("Inner link")).to be_nil
+    expect(index.action_items.confirmation_for("Inner button")).to be_nil
+    expect(index.action_items.confirmation_for("Reindex")).to eq("Reindex now?")
+  end
+
   it "raises for the dropdown removed in ActiveAdmin 4" do
     expect { index.action_items.dropdown("More") }
       .to raise_error(ActiveAdminPageObjects::RemovedInActiveAdmin4, /action item dropdown/)

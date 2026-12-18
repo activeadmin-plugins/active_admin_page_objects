@@ -41,11 +41,13 @@ ActiveAdmin.register Customer do
   # `?with_confirm_items=1`: items that ask before they act, and one whose
   # confirmation only Turbo reads.
   action_item :confirms, only: :index, if: proc { params[:with_confirm_items] } do
+    # The report route takes GET only.
+    button = { method: :get, class: "action-item-button" }
     items = [
       link_to("Purge", report_admin_customers_path, class: "action-item-button", data: { confirm: "Purge all customers?" }),
-      button_to("Rebuild", report_admin_customers_path, class: "action-item-button", data: { confirm: "Rebuild the index?" }),
-      button_to("Reindex", report_admin_customers_path, class: "action-item-button", form: { data: { confirm: "Reindex now?" } }),
-      button_to("Export", report_admin_customers_path, class: "action-item-button"),
+      button_to("Rebuild", report_admin_customers_path, **button, data: { confirm: "Rebuild the index?" }),
+      button_to("Reindex", report_admin_customers_path, **button, form: { data: { confirm: "Reindex now?" } }),
+      button_to("Export", report_admin_customers_path, **button),
       link_to("Archive", report_admin_customers_path, class: "action-item-button", data: { turbo_confirm: "Archive all?" })
     ]
     safe_join(items)

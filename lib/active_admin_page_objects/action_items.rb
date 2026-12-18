@@ -29,14 +29,15 @@ module ActiveAdminPageObjects
     end
 
     # The text that the item labelled +label+ asks to confirm: its
-    # `data-confirm`, or that of its form for a `button_to`; nil when it asks
-    # nothing. It reads the attribute, so it works under rack_test too.
-    # `data-turbo-confirm` does not count, since only Turbo asks it.
+    # `data-confirm`, or, for a submit button such as a `button_to`, that of
+    # the form it submits; nil when it asks nothing. It reads the attribute,
+    # so it works under rack_test too. `data-turbo-confirm` does not count,
+    # since only Turbo asks it.
     # @return [String, nil]
     # @raise [Capybara::ElementNotFound] when no item has that label
     def confirmation_for(label)
       node = item(label)
-      form = node.first(:xpath, "ancestor::form[1]", minimum: 0, wait: false)
+      form = node.first(:xpath, "ancestor::form[1]", minimum: 0, wait: false) if submit_button?(node)
       [node, form].compact.map { |el| el[:"data-confirm"].to_s }.find { |text| !text.empty? }
     end
 
@@ -50,6 +51,11 @@ module ActiveAdminPageObjects
 
     def item(label)
       find_item(label) || raise(Capybara::ElementNotFound, "no action item #{label.inspect} in #{labels.inspect}")
+    end
+
+    # A `<button>` without a type submits its form.
+    def submit_button?(node)
+      node.tag_name == "button" && ["", "submit"].include?(node[:type].to_s)
     end
 
     def find_item(label)
