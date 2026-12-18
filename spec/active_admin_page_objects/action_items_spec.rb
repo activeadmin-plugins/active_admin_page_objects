@@ -27,6 +27,35 @@ RSpec.describe ActiveAdminPageObjects::ActionItems do
     expect(Pages::CustomerForm.new).to have_page_title(text: "New Customer")
   end
 
+  shared_examples "confirmations" do
+    before { index.load(query: { "with_confirm_items" => "1" }) }
+
+    it "reads the confirmation of a link, of a button_to button and of its form" do
+      items = index.action_items
+      expect(items.confirmation_for("purge")).to eq("Purge all customers?")
+      expect(items.confirmation_for("Rebuild")).to eq("Rebuild the index?")
+      expect(items.confirmation_for("Reindex")).to eq("Reindex now?")
+    end
+
+    it "returns nil for an item that asks nothing, or only through Turbo" do
+      items = index.action_items
+      expect(items.confirmation_for("Report")).to be_nil
+      expect(items.confirmation_for("Export")).to be_nil
+      expect(items.confirmation_for("Archive")).to be_nil
+    end
+
+    it "raises for a missing item" do
+      expect { index.action_items.confirmation_for("Delete Customer") }
+        .to raise_error(Capybara::ElementNotFound, /Delete Customer/)
+    end
+  end
+
+  it_behaves_like "confirmations"
+
+  context "with rack_test", driver: :rack_test do
+    it_behaves_like "confirmations"
+  end
+
   it "raises for the dropdown removed in ActiveAdmin 4" do
     expect { index.action_items.dropdown("More") }
       .to raise_error(ActiveAdminPageObjects::RemovedInActiveAdmin4, /action item dropdown/)

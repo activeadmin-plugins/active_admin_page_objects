@@ -78,6 +78,8 @@ expect(page_object).to have_dark_mode_toggle # alias: have_theme_switcher
 expect(page_object).to have_user_menu_button
 expect(page_object).to have_blank_slate(text: "There are no Customers yet.")
 page_object.panel("Notes").body # the panel titled "Notes"
+expect(page_object).to have_panel("Notes") # a String ignores case; a Regexp also works
+expect(page_object).to have_no_panel("Secrets")
 ```
 
 ### Breadcrumbs
@@ -95,7 +97,10 @@ page_object.breadcrumbs.links # => Capybara elements
 page_object.action_items.labels # => ["New Customer", "Report"]
 page_object.action_items.click("New Customer")
 expect(page_object.action_items).to have_item("Report")
+page_object.action_items.confirmation_for("Delete Customer") # => "Are you sure?", or nil
 ```
+
+`confirmation_for` reads the `data-confirm` attribute of the item, or of its form for a `button_to`, so it works under rack_test, where no dialog opens. It ignores `data-turbo-confirm`: an app without Turbo never asks that question.
 
 `dropdown` raises `ActiveAdminPageObjects::RemovedInActiveAdmin4`: ActiveAdmin 4 has no action-item dropdown.
 
@@ -295,6 +300,8 @@ filters.submit
 filters.clear
 
 expect(filters.filter(:name)).to have_value("Acme", predicate: "Equals")
+filters.filter(:name).predicates # => ["Contains", "Equals", "Starts with", "Ends with"]
+expect(filters.filter(:search)).to have_predicates("Contains") # exactly these, in order
 expect(filters.filter(:status)).to have_selected("Active")
 expect(filters.filter(:active)).to have_value(true)
 expect(filters.filter(:created_at)).to have_range("2026-01-01", "2026-01-31")

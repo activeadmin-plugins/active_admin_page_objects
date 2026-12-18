@@ -28,6 +28,18 @@ module ActiveAdminPageObjects
       eventually(**options) { find_item(label).nil? }
     end
 
+    # The text that the item labelled +label+ asks to confirm: its
+    # `data-confirm`, or that of its form for a `button_to`; nil when it asks
+    # nothing. It reads the attribute, so it works under rack_test too.
+    # `data-turbo-confirm` does not count, since only Turbo asks it.
+    # @return [String, nil]
+    # @raise [Capybara::ElementNotFound] when no item has that label
+    def confirmation_for(label)
+      node = item(label)
+      form = node.first(:xpath, "ancestor::form[1]", minimum: 0, wait: false)
+      [node, form].compact.map { |el| el[:"data-confirm"].to_s }.find { |text| !text.empty? }
+    end
+
     # The action-item dropdown of ActiveAdmin 3.
     # @raise [RemovedInActiveAdmin4] on ActiveAdmin 4
     def dropdown(*)
