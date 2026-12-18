@@ -69,6 +69,17 @@ module ActiveAdminPageObjects
       Panel.new(self, find(:active_admin_panel, title))
     end
 
+    # True when a panel titled +title+ is shown: a String (case-insensitive)
+    # or a Regexp. Takes Capybara's options, such as `wait:` and `count:`.
+    def has_panel?(title, **options)
+      has_selector?(:active_admin_panel, title, **options)
+    end
+
+    # Waits until no panel titled +title+ is shown.
+    def has_no_panel?(title, **options)
+      has_no_selector?(:active_admin_panel, title, **options)
+    end
+
     # The utility navigation of ActiveAdmin 3.
     # @raise [RemovedInActiveAdmin4] on ActiveAdmin 4
     def utility_navigation

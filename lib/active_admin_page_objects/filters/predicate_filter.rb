@@ -33,6 +33,24 @@ module ActiveAdminPageObjects
       select && selected_label(select)
     end
 
+    # The predicate labels that the select offers, in order; [] without a
+    # visible predicate select.
+    # @return [Array<String>]
+    def predicates
+      select = predicate_select
+      select ? select.all("option", visible: :all).map { |option| option.text(:all).strip } : []
+    end
+
+    # True when the select offers exactly +labels+, in order, ignoring case.
+    def has_predicates?(*labels, **options)
+      eventually(**options) { texts_match?(predicates, labels) }
+    end
+
+    # Waits until the select no longer offers exactly +labels+.
+    def has_no_predicates?(*labels, **options)
+      eventually(**options) { !texts_match?(predicates, labels) }
+    end
+
     private
 
     # ActiveAdmin renders a filter whose key holds the predicate as a bare

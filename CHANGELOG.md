@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0.beta6
+
+### Added
+
+- `ActionItems#confirmation_for(label)`: the `data-confirm` text of an action item, or of its form for a `button_to`; nil when it asks nothing. `data-turbo-confirm` does not count.
+- `PredicateFilter#predicates`, `#has_predicates?(*labels)` and `#has_no_predicates?`: the predicate labels that a string or numeric filter offers.
+- `has_panel?(title)` and `has_no_panel?(title)` on a page, so `have_panel` waits for a panel by title.
+
 ## 2.0.0.beta5
 
 ### Added

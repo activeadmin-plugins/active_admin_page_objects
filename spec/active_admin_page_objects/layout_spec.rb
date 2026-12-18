@@ -23,6 +23,35 @@ RSpec.describe ActiveAdminPageObjects::Layout do
     expect(panel.body).to have_text("Nothing yet.")
   end
 
+  shared_examples "panel checks" do
+    it "checks for a panel by title" do
+      expect(dashboard).to have_panel("stats")
+      expect(dashboard).to have_panel(/\ASta/, count: 1)
+      expect(dashboard).to have_no_panel("Missing")
+      expect(dashboard.has_panel?("Missing", wait: 0)).to be(false)
+      expect(dashboard.has_no_panel?("Stats", wait: 0)).to be(false)
+    end
+  end
+
+  it_behaves_like "panel checks"
+
+  context "with rack_test", driver: :rack_test do
+    it_behaves_like "panel checks"
+  end
+
+  it "waits for a panel that a script adds or removes" do
+    page.execute_script(<<~JS)
+      setTimeout(() => {
+        const panel = document.querySelector(".panel").cloneNode(true)
+        panel.querySelector(".panel-title").textContent = "Later"
+        document.querySelector(".panel").after(panel)
+      }, 300)
+    JS
+    expect(dashboard).to have_panel("Later")
+    page.execute_script("setTimeout(() => document.querySelectorAll('.panel')[1].remove(), 300)")
+    expect(dashboard).to have_no_panel("Later")
+  end
+
   it "raises for the utility navigation removed in ActiveAdmin 4" do
     expect { dashboard.utility_navigation }.to raise_error(ActiveAdminPageObjects::RemovedInActiveAdmin4, /utility navigation/)
   end

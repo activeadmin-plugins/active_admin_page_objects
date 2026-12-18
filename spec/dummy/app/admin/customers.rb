@@ -23,6 +23,8 @@ ActiveAdmin.register Customer do
   filter :tier, as: :check_boxes, collection: Customer::TIERS, if: proc { params[:with_tier_filter] }
   # `?with_datetime_filter=date`, `datetime-local` or `picker` adds a DatetimeRangeInput.
   filter :updated_at, as: :datetime_range, if: proc { params[:with_datetime_filter] }
+  # A filter that offers one predicate.
+  filter :name_or_email, as: :string, filters: [:cont], if: proc { params[:with_contains_filter] }
 
   batch_action :flag do |ids|
     redirect_to collection_path, notice: "Flagged #{ids.size} customers"
@@ -34,6 +36,21 @@ ActiveAdmin.register Customer do
 
   action_item :report, only: :index do
     link_to "Report", report_admin_customers_path, class: "action-item-button"
+  end
+
+  # `?with_confirm_items=1`: items that ask before they act, and one whose
+  # confirmation only Turbo reads.
+  action_item :confirms, only: :index, if: proc { params[:with_confirm_items] } do
+    # The report route takes GET only.
+    button = { method: :get, class: "action-item-button" }
+    items = [
+      link_to("Purge", report_admin_customers_path, class: "action-item-button", data: { confirm: "Purge all customers?" }),
+      button_to("Rebuild", report_admin_customers_path, **button, data: { confirm: "Rebuild the index?" }),
+      button_to("Reindex", report_admin_customers_path, **button, form: { data: { confirm: "Reindex now?" } }),
+      button_to("Export", report_admin_customers_path, **button),
+      link_to("Archive", report_admin_customers_path, class: "action-item-button", data: { turbo_confirm: "Archive all?" })
+    ]
+    safe_join(items)
   end
 
   collection_action :report do

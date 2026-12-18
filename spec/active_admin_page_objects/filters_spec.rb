@@ -23,6 +23,12 @@ RSpec.describe ActiveAdminPageObjects::Filters do
     Class.new(described_class, &).new(index, filters.root_element)
   end
 
+  # The `?with_contains_filter=1` filter, which offers only "Contains".
+  def contains_filter
+    form = Class.new(ActiveAdminPageObjects::Filters) { filter :name_or_email, "Name or email", ActiveAdminPageObjects::StringFilter }
+    form.new(index, filters.root_element).filter(:name_or_email)
+  end
+
   shared_examples "declared filters" do
     before { index.load }
 
@@ -280,6 +286,18 @@ RSpec.describe ActiveAdminPageObjects::Filters do
       expect(filters.filter(:name)).to have_value("Alpha", predicate: :eq)
       expect(filters.filter(:name)).to have_no_value("Alpha", predicate: "Contains")
       expect(filters.filter(:name).predicate).to eq("Equals")
+    end
+
+    it "lists the predicates the select offers" do
+      index.load
+      expect(filters.filter(:name).predicates).to eq(["Contains", "Equals", "Starts with", "Ends with"])
+      expect(filters.filter(:name)).to have_predicates("contains", "equals", "starts with", "ends with")
+      expect(filters.filter(:name)).to have_no_predicates("Contains")
+
+      index.load(query: { "with_contains_filter" => "1" })
+      expect(contains_filter.predicates).to eq(["Contains"])
+      expect(contains_filter).to have_predicates("Contains")
+      expect(contains_filter).to have_no_predicates("Equals")
     end
 
     it "takes a ransack predicate symbol" do
@@ -662,6 +680,12 @@ RSpec.describe ActiveAdminPageObjects::Filters do
 
   context "with rack_test", driver: :rack_test do
     it_behaves_like "declared filters"
+
+    it "lists the predicates without JavaScript" do
+      index.load(query: { "with_contains_filter" => "1" })
+      expect(contains_filter).to have_predicates("Contains")
+      expect(filters.filter(:name).predicates).to eq(["Contains", "Equals", "Starts with", "Ends with"])
+    end
     it_behaves_like "date ranges from times"
 
     it "fills in values, selects and sets ranges without JavaScript" do
